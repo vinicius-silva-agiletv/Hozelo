@@ -1,0 +1,46 @@
+# CI do backend: compila e roda todos os testes a cada PR e push na main.
+# Os testes de integração usam Testcontainers (sobem um PostgreSQL real); o runner
+# ubuntu-latest já vem com Docker, então funcionam sem configuração extra.
+name: Backend CI
+
+on:
+  push:
+    branches: [main]
+    paths: ["backend/**", ".github/workflows/backend.yml"]
+  pull_request:
+    branches: [main]
+    paths: ["backend/**", ".github/workflows/backend.yml"]
+
+# Cancela execuções antigas do mesmo PR quando chega um push novo.
+concurrency:
+  group: backend-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-test:
+    name: Build e testes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      # Guarda os pacotes NuGet entre execuções para acelerar o restore.
+      - name: Cache do NuGet
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('backend/**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - name: Restore
+        run: dotnet restore backend/Hozelo.slnx
+
+      - name: Build
+        run: dotnet build backend/Hozelo.slnx --configuration Release --no-restore
+
+      - name: Testes
+        run: dotnet test backend/Hozelo.slnx --configuration Release --no-build --verbosity normal
