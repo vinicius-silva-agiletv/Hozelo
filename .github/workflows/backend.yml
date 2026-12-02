@@ -30,7 +30,7 @@ jobs:
 
       # Guarda os pacotes NuGet entre execuções para acelerar o restore.
       - name: Cache do NuGet
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.nuget/packages
           key: nuget-${{ runner.os }}-${{ hashFiles('backend/**/*.csproj') }}
