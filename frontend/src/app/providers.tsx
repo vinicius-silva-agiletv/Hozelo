@@ -6,6 +6,12 @@ import { Toaster } from '@/components/ui/sonner'
 import { SessionProvider } from '@/features/auth/session'
 import { ApiError } from '@/lib/api'
 
+/**
+ * Painel de inspeção do TanStack Query: só em desenvolvimento e quando ligado com
+ * `VITE_QUERY_DEVTOOLS=true` (ex.: em `frontend/.env.local`). Nunca entra no build de produção.
+ */
+const showQueryDevtools = import.meta.env.DEV && import.meta.env.MODE !== 'test' && import.meta.env.VITE_QUERY_DEVTOOLS === 'true'
+
 function createQueryClient() {
   return new QueryClient({
     defaultOptions: {
@@ -28,7 +34,7 @@ export function Providers({ children }: { children: ReactNode }) {
         {children}
         <Toaster richColors position="top-right" />
       </SessionProvider>
-      {import.meta.env.DEV && import.meta.env.MODE !== 'test' && <ReactQueryDevtools initialIsOpen={false} buttonPosition="top-right" />}
+      {showQueryDevtools && <ReactQueryDevtools initialIsOpen={false} buttonPosition="top-right" />}
     </QueryClientProvider>
   )
 }
