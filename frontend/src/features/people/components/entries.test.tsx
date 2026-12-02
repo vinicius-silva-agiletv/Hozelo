@@ -101,7 +101,8 @@ describe('Editar e remover pagamentos (US6)', () => {
       people: ['Esposa'],
       charges: [{ personId: 1, originType: 'Expense' as const, originId: 7, description: 'Fatura · 50%', date: `${month}-01`, amount: 350 }],
       // Chave da cobrança no formato do peopleStore (origem-id-número-data).
-      payments: [{ personId: 1, amount: 100, paidOn: `${month}-05`, notes: 'pix', chargeKeys: [`Expense-7-1-${month}-01`] }],
+      // paidOn no dia 1 (nunca futuro): editar revalida a data, e o schema recusa data futura.
+      payments: [{ personId: 1, amount: 100, paidOn: `${month}-01`, notes: 'pix', chargeKeys: [`Expense-7-1-${month}-01`] }],
     })
     const key = store.charges[0].key
     expect(store.payments[0].chargeKeys).toEqual([key])
