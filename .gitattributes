@@ -1,0 +1,8 @@
+# Arquivos lidos dentro de containers Linux: sempre LF, mesmo com core.autocrlf no Windows.
+Dockerfile          text eol=lf
+.dockerignore       text eol=lf
+*.yml               text eol=lf
+*.yaml              text eol=lf
+*.template          text eol=lf
+*.sh                text eol=lf
+.env.example        text eol=lf

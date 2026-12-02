@@ -483,3 +483,7 @@ $RECYCLE.BIN/
 
 # Claude Code (configurações pessoais)
 .claude/settings.local.json
+
+# Docker local (certificado de antivírus/proxy e override do compose)
+.certs/
+docker-compose.override.yml

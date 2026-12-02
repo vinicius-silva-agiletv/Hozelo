@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using Hozelo.Api.Filters;
+using Hozelo.Api.HealthChecks;
 using Hozelo.Api.Token;
 using Hozelo.Application;
 using Hozelo.Domain.Security.Tokens;
@@ -46,6 +47,8 @@ builder.Services.AddScoped<ITokenProvider, HttpContextTokenValue>();
 builder.Services.AddApplication(builder.Configuration);
 builder.Services.AddInfrastructure(builder.Configuration);
 
+builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database");
+
 var app = builder.Build();
 
 if (app.Environment.IsDevelopment())
@@ -61,6 +64,9 @@ if (!app.Environment.IsDevelopment())
     app.UseHttpsRedirection();
 
 app.MapControllers();
+
+// Público e sem dados sensíveis: só responde "Healthy" (200) ou "Unhealthy" (503).
+app.MapHealthChecks("/health");
 
 MigrateDatabase();
 

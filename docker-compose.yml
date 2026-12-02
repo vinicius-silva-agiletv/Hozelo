@@ -1,0 +1,46 @@
+# Sobe o Hozelo inteiro (banco + API + frontend) com um comando:
+#   cp .env.example .env   # e preencha os valores
+#   docker compose up -d --build
+# App em http://localhost:8080 · health check em http://localhost:8080/api/health
+
+name: hozelo
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: hozelo
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no arquivo .env}
+      POSTGRES_DB: hozelo
+    volumes:
+      - db-data:/var/lib/postgresql/data # os dados sobrevivem a "docker compose down"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hozelo -d hozelo"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+    # Sem "ports": o banco só é acessível pelos outros containers, não pela sua máquina.
+
+  api:
+    build: ./backend
+    environment:
+      ConnectionStrings__Connection: Host=db;Port=5432;Database=hozelo;Username=hozelo;Password=${POSTGRES_PASSWORD};Gss Encryption Mode=Disable # sem Kerberos (não existe na imagem chiseled)
+      Settings__Jwt__SigningKey: ${JWT_SIGNING_KEY:?Defina JWT_SIGNING_KEY no arquivo .env}
+    depends_on:
+      db:
+        condition: service_healthy # a API roda as migrations ao iniciar, então espera o banco
+    restart: unless-stopped
+
+  web:
+    build: ./frontend
+    environment:
+      API_URL: http://api:8080
+    ports:
+      - "${WEB_PORT:-8080}:8080"
+    depends_on:
+      - api
+    restart: unless-stopped
+
+volumes:
+  db-data:

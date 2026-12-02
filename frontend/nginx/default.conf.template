@@ -1,0 +1,31 @@
+# Faz em produção o mesmo papel do proxy do Vite em desenvolvimento (vite.config.ts):
+# o navegador só fala com o nginx, então frontend e API ficam na mesma origem e não há CORS.
+server {
+    listen 8080;
+    server_name _;
+    root /usr/share/nginx/html;
+
+    gzip on;
+    gzip_types text/plain text/css application/javascript application/json image/svg+xml;
+
+    # /api/expenses → ${API_URL}/expenses (a barra final do proxy_pass tira o prefixo /api).
+    location /api/ {
+        proxy_pass ${API_URL}/;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    # Arquivos gerados pelo Vite têm hash no nome: podem ficar em cache "para sempre".
+    location /assets/ {
+        expires 1y;
+        add_header Cache-Control "public, immutable";
+    }
+
+    # SPA: qualquer rota do React Router (/despesas, /pessoas/3...) devolve o index.html.
+    location / {
+        try_files $uri $uri/ /index.html;
+        add_header Cache-Control "no-cache";
+    }
+}
