@@ -1,0 +1,19 @@
+# Só para máquinas onde um antivírus ou proxy inspeciona HTTPS (ex.: Avast Web Shield) e o build
+# falha baixando pacotes com erro de certificado ("PartialChain", "self-signed certificate").
+#
+#   1) Exporte o certificado raiz desse antivírus/proxy em PEM para .certs/extra-ca.pem
+#   2) Copie este arquivo para docker-compose.override.yml (o compose o carrega sozinho)
+#
+# Os dois ficam fora do git. O certificado só é usado durante o build, nunca nas imagens finais.
+
+services:
+  api:
+    build:
+      secrets: [extra_ca]
+  web:
+    build:
+      secrets: [extra_ca]
+
+secrets:
+  extra_ca:
+    file: ./.certs/extra-ca.pem
