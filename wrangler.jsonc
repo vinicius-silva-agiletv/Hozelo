@@ -1,0 +1,16 @@
+{
+  // Publica o frontend (Vite/React) no Cloudflare como um Worker de "static assets".
+  // A conta não tem mais o produto Pages separado, então servimos o build estático
+  // por um Worker sem script (só assets). O build roda em frontend/ e sai em dist/.
+  //
+  // Deploy (Workers Builds): `npx wrangler deploy` na raiz do repo lê este arquivo.
+  // O VITE_API_URL é injetado no build command (é inlinado no bundle do Vite).
+  "name": "hozelo",
+  "compatibility_date": "2025-06-01",
+  "assets": {
+    "directory": "./frontend/dist",
+    // SPA: qualquer rota que não seja um arquivo estático devolve o index.html
+    // (o roteamento é no cliente, via react-router). Dispensa o _redirects aqui.
+    "not_found_handling": "single-page-application"
+  }
+}
