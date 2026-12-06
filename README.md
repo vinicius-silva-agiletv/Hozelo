@@ -6,6 +6,9 @@ Controle financeiro da família: despesas, receitas, contas fixas e cobranças d
 - `frontend/`: React + Vite + Tailwind + shadcn/ui
 - `specs/`: especificação de cada feature (Spec Kit)
 
+> Para a arquitetura, a hospedagem em produção e o pipeline de CI/CD, veja
+> [ARCHITECTURE.md](ARCHITECTURE.md).
+
 ## Rodando com Docker
 
 Pré-requisito: [Docker Desktop](https://www.docker.com/products/docker-desktop/) aberto.
