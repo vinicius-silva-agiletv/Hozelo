@@ -37,7 +37,7 @@
     <value>A senha é muito longa.</value>
   </data>
   <data name="ACCOUNT_ALREADY_EXISTS" xml:space="preserve">
-    <value>Já existe uma conta cadastrada. Faça login para continuar.</value>
+    <value>Já existe uma conta com este e-mail. Faça login para continuar.</value>
   </data>
   <data name="EMAIL_OR_PASSWORD_INVALID" xml:space="preserve">
     <value>E-mail e/ou senha inválidos.</value>

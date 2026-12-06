@@ -52,11 +52,13 @@ public class RegisterUserUseCaseTest
     }
 
     [Fact]
-    public async Task Error_Account_Already_Exists()
+    public async Task Error_Email_Already_Exists()
     {
-        var useCase = CreateUseCase(new UserReadOnlyRepositoryBuilder().ExistsAnyUser());
+        var request = RequestRegisterUserJsonBuilder.Build();
+        var existing = new UserEntity { Email = request.Email };
+        var useCase = CreateUseCase(new UserReadOnlyRepositoryBuilder().GetActiveByEmail(existing));
 
-        var act = () => useCase.Execute(RequestRegisterUserJsonBuilder.Build());
+        var act = () => useCase.Execute(request);
 
         var exception = await act.ShouldThrowAsync<AccountAlreadyExistsException>();
         exception.GetErrorMessages().ShouldBe([ResourceMessagesException.ACCOUNT_ALREADY_EXISTS]);
@@ -64,13 +66,14 @@ public class RegisterUserUseCaseTest
     }
 
     [Fact]
-    public async Task Error_Account_Already_Exists_Prevails_Over_Invalid_Data()
+    public async Task Error_Invalid_Data_Prevails_Over_Email_Check()
     {
-        var useCase = CreateUseCase(new UserReadOnlyRepositoryBuilder().ExistsAnyUser());
+        var request = new RequestRegisterUserJson();
 
-        var act = () => useCase.Execute(new RequestRegisterUserJson());
+        var act = () => CreateUseCase().Execute(request);
 
-        await act.ShouldThrowAsync<AccountAlreadyExistsException>();
+        await act.ShouldThrowAsync<ErrorOnValidationException>();
+        _writeRepository.Verify(r => r.Add(It.IsAny<UserEntity>()), Times.Never);
     }
 
     [Fact]

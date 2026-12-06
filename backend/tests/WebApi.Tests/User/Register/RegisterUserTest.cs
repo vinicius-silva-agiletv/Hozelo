@@ -36,11 +36,26 @@ public class RegisterUserTest(HozeloWebApplicationFactory factory) : HozeloClass
     }
 
     [Fact]
-    public async Task Error_Second_Registration_Returns_Conflict()
+    public async Task Success_Allows_Multiple_Accounts_With_Different_Emails()
     {
         await DoPost(Method, RequestRegisterUserJsonBuilder.Build());
 
         var response = await DoPost(Method, RequestRegisterUserJsonBuilder.Build());
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Created);
+        (await Factory.ExecuteScalarAsync<long>("SELECT COUNT(*) FROM users")).ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task Error_Same_Email_Returns_Conflict()
+    {
+        var first = RequestRegisterUserJsonBuilder.Build();
+        await DoPost(Method, first);
+
+        var second = RequestRegisterUserJsonBuilder.Build();
+        second.Email = first.Email;
+
+        var response = await DoPost(Method, second);
 
         response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
         (await ReadErrors(response)).ShouldBe([ResourceMessagesException.ACCOUNT_ALREADY_EXISTS]);

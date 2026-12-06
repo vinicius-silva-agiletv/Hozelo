@@ -8,12 +8,6 @@ public class UserReadOnlyRepositoryBuilder
 {
     private readonly Mock<IUserReadOnlyRepository> _repository = new();
 
-    public UserReadOnlyRepositoryBuilder ExistsAnyUser()
-    {
-        _repository.Setup(r => r.ExistsAnyUser()).ReturnsAsync(true);
-        return this;
-    }
-
     public UserReadOnlyRepositoryBuilder GetActiveByEmail(User user)
     {
         _repository.Setup(r => r.GetActiveByEmail(user.Email)).ReturnsAsync(user);

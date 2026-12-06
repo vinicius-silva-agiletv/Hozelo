@@ -18,12 +18,12 @@ public sealed class RegisterUserUseCase(
 {
     public async Task<ResponseRegisteredUserJson> Execute(RequestRegisterUserJson request)
     {
-        // Conta existente prevalece sobre dados inválidos (spec, Edge Cases).
-        if (await readOnlyRepository.ExistsAnyUser())
-            throw new AccountAlreadyExistsException();
-
         Normalize(request);
         Validate(request);
+
+        // Cada e-mail é uma conta: bloqueia apenas se já houver uma conta com este e-mail.
+        if (await readOnlyRepository.GetActiveByEmail(request.Email) is not null)
+            throw new AccountAlreadyExistsException();
 
         var user = new Domain.Entities.User
         {
