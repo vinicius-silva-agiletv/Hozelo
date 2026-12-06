@@ -1,3 +1,0 @@
-# SPA: o roteamento é no cliente (react-router). Qualquer caminho que não seja um
-# arquivo estático cai no index.html, senão recarregar uma rota interna dá 404.
-/*    /index.html    200
