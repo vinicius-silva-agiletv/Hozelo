@@ -15,4 +15,5 @@ public static class DatabaseVersions
     public const long AddPersonMarking = 11;
     public const long CreateTablePersonCharges = 12;
     public const long CreateTablesPersonPayments = 13;
+    public const long AllowMultipleAccounts = 14;
 }

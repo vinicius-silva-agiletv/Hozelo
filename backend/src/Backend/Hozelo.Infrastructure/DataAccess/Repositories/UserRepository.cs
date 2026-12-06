@@ -8,8 +8,6 @@ public sealed class UserRepository(HozeloDbContext dbContext) : IUserReadOnlyRep
 {
     public async Task Add(User user) => await dbContext.Set<User>().AddAsync(user);
 
-    public Task<bool> ExistsAnyUser() => dbContext.Set<User>().AnyAsync();
-
     public Task<User?> GetActiveByEmail(string email) =>
         dbContext.Set<User>().AsNoTracking().FirstOrDefaultAsync(u => u.Active && u.Email == email);
 

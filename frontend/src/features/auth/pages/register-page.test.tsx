@@ -41,12 +41,12 @@ describe('Criar conta', () => {
   })
 
   it('conta existente mostra a mensagem e o atalho para a entrada', async () => {
-    mockApi({ 'POST /users': { status: 409, body: { errors: ['Já existe uma conta cadastrada. Faça login para continuar.'] } } })
+    mockApi({ 'POST /users': { status: 409, body: { errors: ['Já existe uma conta com este e-mail. Faça login para continuar.'] } } })
     await renderApp('/cadastro')
 
     await fill('Outra', 'o@x.com', 'senha1234')
 
-    expect(await screen.findByText('Já existe uma conta cadastrada. Faça login para continuar.')).toBeInTheDocument()
+    expect(await screen.findByText('Já existe uma conta com este e-mail. Faça login para continuar.')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('link', { name: 'Ir para a entrada' }))
     expect(await screen.findByRole('heading', { name: 'Entrar' })).toBeInTheDocument()
   })
