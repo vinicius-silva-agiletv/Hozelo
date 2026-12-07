@@ -12,6 +12,7 @@ import { errorMessages } from '@/lib/api'
 import { useDocumentTitle } from '@/lib/use-document-title'
 import { useMonthUrl } from '@/lib/use-month-url'
 
+import { ExpensesByType } from '../components/expenses-by-type'
 import { LedgerList } from '../components/ledger-list'
 import { PendingSection, SummaryCategoryFilter, SummaryHero, SummaryTotals } from '../components/summary-blocks'
 import { useKnownCategory, useMonthlySummary } from '../hooks'
@@ -60,6 +61,7 @@ export function SummaryPage() {
       <div className="space-y-4">
         <SummaryHero hero={heroOf(data, url.month, categoryId)} />
         <SummaryTotals summary={data} />
+        <ExpensesByType items={data.expensesByType ?? []} />
         <PendingSection pending={data.pending} />
         {empty ? (
           <EmptyState

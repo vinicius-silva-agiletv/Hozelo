@@ -168,6 +168,12 @@
   <data name="CATEGORY_NOT_EXPENSE" xml:space="preserve">
     <value>A categoria informada não é de despesa.</value>
   </data>
+  <data name="EXPENSE_TYPE_NOT_EXISTS" xml:space="preserve">
+    <value>Tipo de despesa não encontrado.</value>
+  </data>
+  <data name="INCOME_HAS_NO_EXPENSE_TYPE" xml:space="preserve">
+    <value>Receita não possui tipo de despesa.</value>
+  </data>
   <data name="AMOUNT_TOO_HIGH" xml:space="preserve">
     <value>O valor é muito alto.</value>
   </data>

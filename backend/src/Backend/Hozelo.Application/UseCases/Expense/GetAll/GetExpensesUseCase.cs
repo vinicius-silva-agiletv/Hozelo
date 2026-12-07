@@ -12,7 +12,8 @@ public sealed class GetExpensesUseCase(
     ILoggedUser loggedUser,
     IExpenseReadOnlyRepository readOnlyRepository) : IGetExpensesUseCase
 {
-    public async Task<ResponseExpensesJson> Execute(long? categoryId, string? status)
+    public async Task<ResponseExpensesJson> Execute(
+        long? categoryId, string? status, long? expenseTypeId = null, bool withoutExpenseType = false)
     {
         var statusFilter = ParseStatus(status);
 
@@ -21,6 +22,8 @@ public sealed class GetExpensesUseCase(
         var expenses = await readOnlyRepository.GetAll(user.Id, categoryId);
 
         var items = expenses
+            .Where(e => !withoutExpenseType || e.ExpenseTypeId is null)
+            .Where(e => expenseTypeId is null || e.ExpenseTypeId == expenseTypeId)
             .Select(e => (Expense: e, Summary: ExpenseSummary.From(e)))
             .Where(x => statusFilter is null || x.Summary.IsPaid == (statusFilter == ExpenseStatus.Paid))
             // Em aberto pelo próximo vencimento; quitadas por último.

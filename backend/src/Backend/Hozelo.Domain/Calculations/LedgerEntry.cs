@@ -21,6 +21,11 @@ public sealed record LedgerEntry
 
     public required string CategoryName { get; init; }
 
+    /// <summary>Tipo de despesa (natureza), quando houver (feature 011).</summary>
+    public long? ExpenseTypeId { get; init; }
+
+    public string? ExpenseTypeName { get; init; }
+
     /// <summary>Primeiro dia do mês de referência.</summary>
     public required DateOnly Month { get; init; }
 

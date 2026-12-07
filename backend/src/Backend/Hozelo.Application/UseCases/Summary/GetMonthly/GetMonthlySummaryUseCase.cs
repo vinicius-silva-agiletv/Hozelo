@@ -80,6 +80,20 @@ public sealed class GetMonthlySummaryUseCase(
             OpeningBalanceMissing = categoryId is null && opening is null
         };
 
+        response.ExpensesByType = monthEntries
+            .Where(e => e.Direction == EntryKind.Expense)
+            .GroupBy(e => e.ExpenseTypeId)
+            .Select(g => new ResponseExpenseTypeTotalJson
+            {
+                ExpenseType = g.Key is null
+                    ? null
+                    : new ResponseCategorySummaryJson { Id = g.Key.Value, Name = g.First().ExpenseTypeName ?? string.Empty },
+                Total = g.Aggregate(0.00m, (t, e) => t + e.Amount)
+            })
+            .OrderByDescending(x => x.ExpenseType is not null) // "sem tipo" por último
+            .ThenByDescending(x => x.Total)
+            .ToList();
+
         if (opening is null)
             return response;
 
@@ -123,6 +137,8 @@ public sealed class GetMonthlySummaryUseCase(
                 Name = installment.Expense.Name,
                 CategoryId = installment.Expense.CategoryId,
                 CategoryName = installment.Expense.Category.Name,
+                ExpenseTypeId = installment.Expense.ExpenseTypeId,
+                ExpenseTypeName = installment.Expense.ExpenseType?.Name,
                 Month = YearMonth.FirstDay(date),
                 Date = date,
                 Amount = installment.PaidAmount ?? installment.Amount,
@@ -164,6 +180,8 @@ public sealed class GetMonthlySummaryUseCase(
                     Name = recurrence.Name,
                     CategoryId = recurrence.CategoryId,
                     CategoryName = recurrence.Category.Name,
+                    ExpenseTypeId = recurrence.ExpenseTypeId,
+                    ExpenseTypeName = recurrence.ExpenseType?.Name,
                     Month = occurrence.Month,
                     Date = occurrence.Date,
                     Amount = occurrence.Amount,

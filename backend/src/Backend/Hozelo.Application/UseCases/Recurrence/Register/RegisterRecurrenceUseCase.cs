@@ -12,6 +12,7 @@ using Hozelo.Domain.Repositories.Person;
 using Hozelo.Application.UseCases.Person;
 using Hozelo.Domain.Services.Calendar;
 using Hozelo.Domain.Services.LoggedUser;
+using Hozelo.Exception;
 
 namespace Hozelo.Application.UseCases.Recurrence.Register;
 
@@ -35,6 +36,15 @@ public sealed class RegisterRecurrenceUseCase(
         if (request.Kind.HasValue && Enum.IsDefined(request.Kind.Value))
             category = await CategoryChecker.Check(categoryRepository, user.Id, request.CategoryId, (CategoryType)(int)request.Kind.Value, errors);
 
+        Domain.Entities.Category? expenseType = null;
+        if (request.ExpenseTypeId is > 0)
+        {
+            if (request.Kind.HasValue && (EntryKind)(int)request.Kind.Value == EntryKind.Income)
+                errors.Add(ResourceMessagesException.INCOME_HAS_NO_EXPENSE_TYPE);
+            else
+                expenseType = await CategoryChecker.Check(categoryRepository, user.Id, request.ExpenseTypeId.Value, CategoryType.ExpenseType, errors);
+        }
+
         var person = await PersonChecker.Check(personRepository, user.Id, request.PersonId, errors);
 
         ValidationErrors.ThrowIfAny(errors);
@@ -44,6 +54,7 @@ public sealed class RegisterRecurrenceUseCase(
         {
             UserId = user.Id,
             CategoryId = category!.Id,
+            ExpenseTypeId = expenseType?.Id,
             Kind = (EntryKind)(int)request.Kind!.Value,
             Name = request.Name,
             DayOfMonth = request.DayOfMonth,
@@ -60,6 +71,7 @@ public sealed class RegisterRecurrenceUseCase(
         await unitOfWork.Commit();
 
         entry.Category = category;
+        entry.ExpenseType = expenseType;
         entry.Person = person;
         return RecurrenceMapper.ToResponse(entry, calendar.Today());
     }

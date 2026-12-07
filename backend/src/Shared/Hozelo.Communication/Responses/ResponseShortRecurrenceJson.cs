@@ -12,6 +12,9 @@ public class ResponseShortRecurrenceJson
 
     public ResponseCategorySummaryJson Category { get; set; } = new();
 
+    /// <summary>Tipo de despesa (natureza); null quando sem tipo (feature 011).</summary>
+    public ResponseCategorySummaryJson? ExpenseType { get; set; }
+
     public int DayOfMonth { get; set; }
 
     public string StartMonth { get; set; } = string.Empty;

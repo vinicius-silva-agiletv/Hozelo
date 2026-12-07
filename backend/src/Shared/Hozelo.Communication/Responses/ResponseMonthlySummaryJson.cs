@@ -12,6 +12,9 @@ public class ResponseMonthlySummaryJson
 
     public IList<ResponseLedgerItemJson> Expenses { get; set; } = [];
 
+    /// <summary>Total gasto por tipo de despesa no mês (despesas + contas fixas); ExpenseType null = "sem tipo".</summary>
+    public IList<ResponseExpenseTypeTotalJson> ExpensesByType { get; set; } = [];
+
     public ResponseForecastJson Forecast { get; set; } = new();
 
     public ResponseRealizedJson Realized { get; set; } = new();
@@ -57,6 +60,14 @@ public class ResponseLedgerItemJson
     public DateOnly? SettledOn { get; set; }
 
     public bool PaidInAdvance { get; set; }
+}
+
+public class ResponseExpenseTypeTotalJson
+{
+    /// <summary>Null = despesas sem tipo.</summary>
+    public ResponseCategorySummaryJson? ExpenseType { get; set; }
+
+    public decimal Total { get; set; }
 }
 
 public class ResponseForecastJson

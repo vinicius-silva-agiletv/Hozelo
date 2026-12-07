@@ -10,6 +10,9 @@ public class ResponseShortExpenseJson
 
     public ResponseCategorySummaryJson Category { get; set; } = new();
 
+    /// <summary>Tipo de despesa (natureza); null quando sem tipo (feature 011).</summary>
+    public ResponseCategorySummaryJson? ExpenseType { get; set; }
+
     public AmountType AmountType { get; set; }
 
     public decimal TotalAmount { get; set; }

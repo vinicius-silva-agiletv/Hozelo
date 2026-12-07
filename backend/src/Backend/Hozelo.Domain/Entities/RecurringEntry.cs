@@ -14,6 +14,11 @@ public class RecurringEntry : EntityBase
 
     public Category Category { get; set; } = null!;
 
+    /// <summary>Tipo de despesa (natureza): categoria com Type=ExpenseType; null = sem tipo (feature 011).</summary>
+    public long? ExpenseTypeId { get; set; }
+
+    public Category? ExpenseType { get; set; }
+
     public EntryKind Kind { get; set; }
 
     public string Name { get; set; } = string.Empty;

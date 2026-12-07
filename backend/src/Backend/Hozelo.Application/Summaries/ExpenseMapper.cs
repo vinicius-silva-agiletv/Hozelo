@@ -44,6 +44,7 @@ public static class ExpenseMapper
         response.Id = expense.Id;
         response.Name = expense.Name;
         response.Category = ToCategorySummary(expense.Category);
+        response.ExpenseType = expense.ExpenseType is null ? null : ToCategorySummary(expense.ExpenseType);
         response.AmountType = (AmountType)(int)expense.AmountType;
         response.TotalAmount = expense.TotalAmount;
         response.InstallmentAmount = expense.InstallmentAmount;

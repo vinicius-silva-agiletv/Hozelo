@@ -42,5 +42,5 @@ public sealed class RecurrenceRepository(HozeloDbContext dbContext)
             .FirstOrDefaultAsync(r => r.UserId == userId && r.Id == recurrenceId);
 
     private static IQueryable<RecurringEntry> WithDetails(IQueryable<RecurringEntry> query) =>
-        query.Include(r => r.Category).Include(r => r.Person).Include(r => r.Amounts).Include(r => r.Months).AsSplitQuery();
+        query.Include(r => r.Category).Include(r => r.ExpenseType).Include(r => r.Person).Include(r => r.Amounts).Include(r => r.Months).AsSplitQuery();
 }

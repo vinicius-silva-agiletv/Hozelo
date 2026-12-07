@@ -8,6 +8,9 @@ public class RequestUpdateExpenseJson
 
     public long CategoryId { get; set; }
 
+    /// <summary>Tipo de despesa (natureza), opcional; null/ausente = sem tipo (feature 011).</summary>
+    public long? ExpenseTypeId { get; set; }
+
     public AmountType? AmountType { get; set; }
 
     public decimal Amount { get; set; }

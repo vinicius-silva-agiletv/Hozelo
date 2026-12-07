@@ -34,6 +34,7 @@ public sealed class UpdateExpenseUseCase(
         var errors = new ExpenseValidator().Validate(request).Messages();
 
         await CategoryChecker.Check(categoryRepository, user.Id, request.CategoryId, CategoryType.Expense, errors);
+        var expenseType = await CategoryChecker.Check(categoryRepository, user.Id, request.ExpenseTypeId ?? 0, CategoryType.ExpenseType, errors);
         await PersonChecker.Check(personRepository, user.Id, request.PersonId, errors);
 
         ValidationErrors.ThrowIfAny(errors);
@@ -60,6 +61,7 @@ public sealed class UpdateExpenseUseCase(
 
         expense.Name = request.Name;
         expense.CategoryId = request.CategoryId;
+        expense.ExpenseTypeId = expenseType?.Id;
         expense.Notes = request.Notes;
         expense.PersonId = request.PersonId;
         expense.PersonPercent = PersonChecker.Percent(request.PersonId, request.PersonPercent);

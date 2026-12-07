@@ -52,6 +52,7 @@ public static class RecurrenceMapper
         response.Kind = (EntryKind)(int)entry.Kind;
         response.Name = entry.Name;
         response.Category = ExpenseMapper.ToCategorySummary(entry.Category);
+        response.ExpenseType = entry.ExpenseType is null ? null : ExpenseMapper.ToCategorySummary(entry.ExpenseType);
         response.DayOfMonth = entry.DayOfMonth;
         response.StartMonth = YearMonth.Format(entry.StartMonth);
         response.EndMonth = YearMonth.Format(entry.EndMonth);

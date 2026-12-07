@@ -9,6 +9,7 @@ export const expenseSchema = z
   .object({
     name: z.string().trim().min(1, 'Informe o nome da despesa.').max(100, 'O nome deve ter no máximo 100 caracteres.'),
     categoryId: z.number().nullable(),
+    expenseTypeId: z.number().nullable(),
     amountType: z.enum(['Total', 'Installment']),
     amount: z.number(),
     isInstallment: z.boolean(),
@@ -44,6 +45,7 @@ export function emptyExpenseForm(firstDueDate: string): ExpenseForm {
   return {
     name: '',
     categoryId: null,
+    expenseTypeId: null,
     amountType: 'Total',
     amount: 0,
     isInstallment: false,
@@ -60,6 +62,7 @@ export function expenseToForm(expense: ResponseExpense): ExpenseForm {
   return {
     name: expense.name,
     categoryId: expense.category.id,
+    expenseTypeId: expense.expenseType?.id ?? null,
     amountType: expense.amountType,
     amount: expense.amountType === 'Total' ? expense.totalAmount : expense.installmentAmount,
     isInstallment: expense.isInstallment,
@@ -75,6 +78,7 @@ export function formToRequest(form: ExpenseForm): RequestRegisterExpense {
   return {
     name: form.name.trim(),
     categoryId: form.categoryId!,
+    expenseTypeId: form.expenseTypeId,
     amountType: form.amountType as AmountType,
     amount: form.amount,
     isInstallment: form.isInstallment,

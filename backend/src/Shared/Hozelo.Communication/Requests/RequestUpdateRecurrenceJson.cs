@@ -7,6 +7,9 @@ public class RequestUpdateRecurrenceJson
 
     public long CategoryId { get; set; }
 
+    /// <summary>Tipo de despesa (natureza), opcional; só para contas fixas de despesa (feature 011).</summary>
+    public long? ExpenseTypeId { get; set; }
+
     public int DayOfMonth { get; set; }
 
     public string? Notes { get; set; }
