@@ -19,11 +19,16 @@ public static class CategoryChecker
         var category = await repository.GetById(userId, categoryId);
 
         if (category is null)
-            errors.Add(ResourceMessagesException.EXPENSE_CATEGORY_NOT_EXISTS);
+            errors.Add(expected == CategoryType.ExpenseType
+                ? ResourceMessagesException.EXPENSE_TYPE_NOT_EXISTS
+                : ResourceMessagesException.EXPENSE_CATEGORY_NOT_EXISTS);
         else if (category.Type != expected)
-            errors.Add(expected == CategoryType.Income
-                ? ResourceMessagesException.CATEGORY_NOT_INCOME
-                : ResourceMessagesException.CATEGORY_NOT_EXPENSE);
+            errors.Add(expected switch
+            {
+                CategoryType.Income => ResourceMessagesException.CATEGORY_NOT_INCOME,
+                CategoryType.ExpenseType => ResourceMessagesException.EXPENSE_TYPE_NOT_EXISTS,
+                _ => ResourceMessagesException.CATEGORY_NOT_EXPENSE
+            });
 
         return category;
     }

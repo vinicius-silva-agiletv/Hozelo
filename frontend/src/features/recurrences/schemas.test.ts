@@ -21,6 +21,7 @@ describe('recurrenceSchema (data-model.md RecurrenceForm)', () => {
       kind: 'Income',
       name: 'Salário',
       categoryId: 1,
+      expenseTypeId: null,
       amount: 6000,
       dayOfMonth: 5,
       startMonth: '2026-11',

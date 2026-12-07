@@ -8,6 +8,7 @@ export const recurrenceSchema = z
   .object({
     name: z.string().trim().min(1, 'Informe o nome.').max(100, 'O nome deve ter no máximo 100 caracteres.'),
     categoryId: z.number().nullable(),
+    expenseTypeId: z.number().nullable(),
     amount: z.number(),
     dayOfMonth: z.number().or(z.nan()),
     startMonth: z.string(),
@@ -40,6 +41,7 @@ export function emptyRecurrenceForm(startMonth: string, dayOfMonth: number): Rec
   return {
     name: '',
     categoryId: null,
+    expenseTypeId: null,
     amount: 0,
     dayOfMonth,
     startMonth,
@@ -55,6 +57,7 @@ export function recurrenceToForm(recurrence: ResponseRecurrence): RecurrenceForm
   return {
     name: recurrence.name,
     categoryId: recurrence.category.id,
+    expenseTypeId: recurrence.expenseType?.id ?? null,
     amount: recurrence.currentAmount,
     dayOfMonth: recurrence.dayOfMonth,
     startMonth: recurrence.startMonth,
@@ -71,6 +74,7 @@ export function formToUpdateRequest(form: RecurrenceForm, kind: EntryKind): Requ
   return {
     name: form.name.trim(),
     categoryId: form.categoryId!,
+    expenseTypeId: kind === 'Expense' ? form.expenseTypeId : null,
     dayOfMonth: form.dayOfMonth,
     notes: form.notes.trim() ? form.notes.trim() : null,
     ...person,

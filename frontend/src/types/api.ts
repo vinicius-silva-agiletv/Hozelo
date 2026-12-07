@@ -25,7 +25,7 @@ export interface ResponseError {
   errors: string[]
 }
 
-export type CategoryType = 'Expense' | 'Income'
+export type CategoryType = 'Expense' | 'Income' | 'ExpenseType'
 
 export interface ResponseCategory {
   id: number
@@ -101,6 +101,8 @@ export interface ResponseShortExpense {
   id: number
   name: string
   category: CategorySummary
+  /** Tipo de despesa (natureza); null quando sem tipo. */
+  expenseType?: CategorySummary | null
   amountType: AmountType
   totalAmount: number
   installmentAmount: number
@@ -144,6 +146,8 @@ export interface ResponseExpense extends ResponseShortExpense {
 export interface RequestUpdateExpense {
   name: string
   categoryId: number
+  /** Tipo de despesa (natureza), opcional; null = sem tipo. */
+  expenseTypeId?: number | null
   amountType: AmountType
   amount: number
   isInstallment: boolean
@@ -216,6 +220,8 @@ export interface ResponseShortRecurrence {
   kind: EntryKind
   name: string
   category: CategorySummary
+  /** Tipo de despesa (natureza); null quando sem tipo. */
+  expenseType?: CategorySummary | null
   dayOfMonth: number
   /** "yyyy-MM" */
   startMonth: string
@@ -252,6 +258,8 @@ export interface ResponseRecurrences {
 export interface RequestUpdateRecurrence {
   name: string
   categoryId: number
+  /** Tipo de despesa (natureza), opcional; null = sem tipo. Só para contas fixas de despesa. */
+  expenseTypeId?: number | null
   dayOfMonth: number
   notes: string | null
   personId: number | null
@@ -283,11 +291,19 @@ export interface ResponseLedgerItem {
   paidInAdvance: boolean
 }
 
+export interface ExpenseTypeTotal {
+  /** null = despesas sem tipo. */
+  expenseType: CategorySummary | null
+  total: number
+}
+
 export interface ResponseMonthlySummary {
   year: number
   month: number
   incomes: ResponseLedgerItem[]
   expenses: ResponseLedgerItem[]
+  /** Total gasto por tipo de despesa no mês (despesas + contas fixas). */
+  expensesByType?: ExpenseTypeTotal[]
   forecast: { incomes: number; expenses: number; balance: number }
   realized: { received: number; paid: number; balance: number }
   pending: { toReceive: number; toPay: number; items: ResponseLedgerItem[] } | null

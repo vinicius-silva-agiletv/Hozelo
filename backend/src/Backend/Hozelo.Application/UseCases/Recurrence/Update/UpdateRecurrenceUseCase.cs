@@ -35,6 +35,14 @@ public sealed class UpdateRecurrenceUseCase(
         UpdateRecurrenceValidator.Normalize(request);
         var errors = new UpdateRecurrenceValidator().Validate(request).Messages();
         await CategoryChecker.Check(categoryRepository, user.Id, request.CategoryId, (CategoryType)(int)entry.Kind, errors);
+        Domain.Entities.Category? expenseType = null;
+        if (request.ExpenseTypeId is > 0)
+        {
+            if (entry.Kind == EntryKind.Income)
+                errors.Add(ResourceMessagesException.INCOME_HAS_NO_EXPENSE_TYPE);
+            else
+                expenseType = await CategoryChecker.Check(categoryRepository, user.Id, request.ExpenseTypeId.Value, CategoryType.ExpenseType, errors);
+        }
         if (request.PersonId is not null && entry.Kind == EntryKind.Income)
             errors.Add(ResourceMessagesException.RECURRENCE_INCOME_CANNOT_BE_MARKED);
         else
@@ -43,6 +51,7 @@ public sealed class UpdateRecurrenceUseCase(
 
         entry.Name = request.Name;
         entry.CategoryId = request.CategoryId;
+        entry.ExpenseTypeId = expenseType?.Id;
         entry.DayOfMonth = request.DayOfMonth;
         entry.Notes = request.Notes;
         entry.PersonId = request.PersonId;

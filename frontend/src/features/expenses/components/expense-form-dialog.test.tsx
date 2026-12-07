@@ -49,6 +49,7 @@ describe('Cadastrar despesa (US3)', () => {
     expect(bodyOf(calls.find((call) => call.key === 'POST /expenses')!.init)).toEqual({
       name: 'Geladeira',
       categoryId: CASA,
+      expenseTypeId: null,
       amountType: 'Total',
       amount: 3500,
       isInstallment: true,

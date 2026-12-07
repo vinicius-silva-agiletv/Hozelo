@@ -48,6 +48,7 @@ export function RecurrenceFormBody({ mode, onDone }: { mode: RecurrenceFormMode;
   const isEdit = mode.kind === 'edit'
   const kind: EntryKind = isEdit ? mode.recurrence.kind : mode.entryKind
   const categories = useCategories(kind)
+  const expenseTypes = useCategories('ExpenseType')
   const create = useCreateRecurrence()
   const update = useUpdateRecurrence(isEdit ? mode.recurrence.id : 0)
   const mutation = isEdit ? update : create
@@ -112,6 +113,30 @@ export function RecurrenceFormBody({ mode, onDone }: { mode: RecurrenceFormMode;
                   ))}
                 </NativeSelect>
                 <FieldError errors={[errors.categoryId]} />
+              </Field>
+            )}
+          />
+        )}
+
+        {kind === 'Expense' && (
+          <Controller
+            control={form.control}
+            name="expenseTypeId"
+            render={({ field }) => (
+              <Field>
+                <FieldLabel htmlFor="recurrence-type">Tipo de despesa (opcional)</FieldLabel>
+                <NativeSelect
+                  id="recurrence-type"
+                  value={field.value ?? ''}
+                  onChange={(event) => field.onChange(event.target.value ? Number(event.target.value) : null)}
+                >
+                  <option value="">Sem tipo</option>
+                  {expenseTypes.data?.map((type) => (
+                    <option key={type.id} value={type.id}>
+                      {type.name}
+                    </option>
+                  ))}
+                </NativeSelect>
               </Field>
             )}
           />

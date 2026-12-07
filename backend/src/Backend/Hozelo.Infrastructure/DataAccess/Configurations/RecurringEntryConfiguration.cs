@@ -16,6 +16,7 @@ public sealed class RecurringEntryConfiguration : IEntityTypeConfiguration<Recur
         builder.Property(r => r.Active).HasColumnName("active");
         builder.Property(r => r.UserId).HasColumnName("user_id");
         builder.Property(r => r.CategoryId).HasColumnName("category_id");
+        builder.Property(r => r.ExpenseTypeId).HasColumnName("expense_type_id");
         builder.Property(r => r.Kind).HasColumnName("kind").HasConversion<short>();
         builder.Property(r => r.Name).HasColumnName("name").HasMaxLength(100);
         builder.Property(r => r.DayOfMonth).HasColumnName("day_of_month");
@@ -27,6 +28,7 @@ public sealed class RecurringEntryConfiguration : IEntityTypeConfiguration<Recur
         builder.HasOne(r => r.Person).WithMany().HasForeignKey(r => r.PersonId).OnDelete(DeleteBehavior.Restrict);
 
         builder.HasOne(r => r.Category).WithMany().HasForeignKey(r => r.CategoryId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(r => r.ExpenseType).WithMany().HasForeignKey(r => r.ExpenseTypeId).OnDelete(DeleteBehavior.SetNull);
         builder.HasMany(r => r.Amounts).WithOne().HasForeignKey(a => a.RecurringEntryId).OnDelete(DeleteBehavior.Cascade);
         builder.HasMany(r => r.Months).WithOne().HasForeignKey(m => m.RecurringEntryId).OnDelete(DeleteBehavior.Cascade);
     }

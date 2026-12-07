@@ -1,3 +1,4 @@
+using Hozelo.Domain.Enums;
 using Hozelo.Domain.Repositories;
 using Hozelo.Domain.Repositories.Category;
 using Hozelo.Domain.Services.LoggedUser;
@@ -20,7 +21,9 @@ public sealed class DeleteCategoryUseCase(
         var category = await updateOnlyRepository.GetById(user.Id, id)
             ?? throw new NotFoundException(ResourceMessagesException.CATEGORY_NOT_FOUND);
 
-        if (await readOnlyRepository.HasEntries(user.Id, id))
+        // Fonte (Expense/Income) com lançamentos não pode ser removida. Já o tipo de despesa
+        // (ExpenseType) sempre pode: as referências em expense_type_id são zeradas (ON DELETE SET NULL).
+        if (category.Type != CategoryType.ExpenseType && await readOnlyRepository.HasEntries(user.Id, id))
             throw new ConflictException(ResourceMessagesException.CATEGORY_HAS_ENTRIES);
 
         writeOnlyRepository.Delete(category);

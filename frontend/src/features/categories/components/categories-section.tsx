@@ -16,7 +16,7 @@ import { CategoryList } from './category-list'
 import { DeleteCategoryDialog } from './delete-category-dialog'
 import { SuggestionsDialog } from './suggestions-dialog'
 
-const TYPES: CategoryType[] = ['Expense', 'Income']
+const TYPES: CategoryType[] = ['Expense', 'Income', 'ExpenseType']
 
 /** Seção Categorias: abas Despesas/Receitas com listar, criar, sugestões, renomear e remover. */
 export function CategoriesSection() {

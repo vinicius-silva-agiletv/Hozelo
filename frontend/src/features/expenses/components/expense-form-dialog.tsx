@@ -49,6 +49,7 @@ const numberOrNaN = (value: string) => (value === '' ? Number.NaN : Number(value
 function ExpenseFormBody({ mode, onDone }: { mode: ExpenseFormMode; onDone: () => void }) {
   const isEdit = mode.kind === 'edit'
   const categories = useCategories('Expense')
+  const expenseTypes = useCategories('ExpenseType')
   const create = useCreateExpense()
   const update = useUpdateExpense(isEdit ? mode.expense.id : 0)
   const mutation = isEdit ? update : create
@@ -150,6 +151,29 @@ function ExpenseFormBody({ mode, onDone }: { mode: ExpenseFormMode; onDone: () =
             )}
           />
         )}
+
+        <Controller
+          control={form.control}
+          name="expenseTypeId"
+          render={({ field }) => (
+            <Field>
+              <FieldLabel htmlFor="expense-type">Tipo de despesa (opcional)</FieldLabel>
+              <NativeSelect
+                id="expense-type"
+                value={field.value ?? ''}
+                onChange={(event) => field.onChange(event.target.value ? Number(event.target.value) : null)}
+                onBlur={field.onBlur}
+              >
+                <option value="">Sem tipo</option>
+                {expenseTypes.data?.map((type) => (
+                  <option key={type.id} value={type.id}>
+                    {type.name}
+                  </option>
+                ))}
+              </NativeSelect>
+            </Field>
+          )}
+        />
 
         <Controller
           control={form.control}

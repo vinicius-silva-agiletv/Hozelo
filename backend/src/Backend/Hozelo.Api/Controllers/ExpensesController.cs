@@ -40,9 +40,11 @@ public class ExpensesController : ControllerBase
     public async Task<IActionResult> GetAll(
         [FromServices] IGetExpensesUseCase useCase,
         [FromQuery] long? categoryId,
-        [FromQuery] string? status)
+        [FromQuery] string? status,
+        [FromQuery] long? expenseTypeId,
+        [FromQuery] bool withoutExpenseType = false)
     {
-        return Ok(await useCase.Execute(categoryId, status));
+        return Ok(await useCase.Execute(categoryId, status, expenseTypeId, withoutExpenseType));
     }
 
     /// <summary>Detalhe da despesa com todas as parcelas.</summary>

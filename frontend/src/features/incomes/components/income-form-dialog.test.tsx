@@ -75,6 +75,7 @@ describe('Cadastrar receitas (US3)', () => {
       kind: 'Income',
       name: 'Salário',
       categoryId: SALARIO,
+      expenseTypeId: null,
       amount: 6000,
       dayOfMonth: 5,
       startMonth: month,

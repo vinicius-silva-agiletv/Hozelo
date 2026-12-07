@@ -30,6 +30,7 @@ public sealed class RegisterExpenseUseCase(
         var errors = new RegisterExpenseValidator().Validate(request).Messages();
 
         var category = await CategoryChecker.Check(categoryRepository, user.Id, request.CategoryId, CategoryType.Expense, errors);
+        var expenseType = await CategoryChecker.Check(categoryRepository, user.Id, request.ExpenseTypeId ?? 0, CategoryType.ExpenseType, errors);
         var person = await PersonChecker.Check(personRepository, user.Id, request.PersonId, errors);
 
         ValidationErrors.ThrowIfAny(errors);
@@ -38,6 +39,7 @@ public sealed class RegisterExpenseUseCase(
         {
             UserId = user.Id,
             CategoryId = category!.Id,
+            ExpenseTypeId = expenseType?.Id,
             Name = request.Name,
             Notes = request.Notes,
             PersonId = request.PersonId,
@@ -53,6 +55,7 @@ public sealed class RegisterExpenseUseCase(
 
         // Só para montar a resposta (depois de gravar, para o EF não tentar inserir a categoria).
         expense.Category = category;
+        expense.ExpenseType = expenseType;
         expense.Person = person;
 
         return ExpenseMapper.ToResponse(expense);

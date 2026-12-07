@@ -4,6 +4,7 @@ import { fromCents, toCents } from '@/lib/money'
 import { currentMonth } from '@/lib/month'
 import type {
   CategorySummary,
+  CategoryType,
   EntryKind,
   ResponseIncome,
   ResponseLedgerItem,
@@ -66,7 +67,7 @@ export function financeStore({
   recurrences = [],
   reimbursements = [],
 }: {
-  categories: (CategorySummary & { type: 'Expense' | 'Income' })[]
+  categories: (CategorySummary & { type: CategoryType })[]
   people?: ResponsePerson[]
   incomes?: SeedIncome[]
   recurrences?: SeedRecurrence[]

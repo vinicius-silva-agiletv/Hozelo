@@ -20,9 +20,9 @@ public sealed class CategoryRepository(HozeloDbContext dbContext)
             .Select(c => new
             {
                 Category = c,
-                Count = dbContext.Set<Expense>().Count(e => e.CategoryId == c.Id)
+                Count = dbContext.Set<Expense>().Count(e => e.CategoryId == c.Id || e.ExpenseTypeId == c.Id)
                     + dbContext.Set<Income>().Count(i => i.CategoryId == c.Id)
-                    + dbContext.Set<RecurringEntry>().Count(r => r.CategoryId == c.Id)
+                    + dbContext.Set<RecurringEntry>().Count(r => r.CategoryId == c.Id || r.ExpenseTypeId == c.Id)
             })
             .ToListAsync();
 

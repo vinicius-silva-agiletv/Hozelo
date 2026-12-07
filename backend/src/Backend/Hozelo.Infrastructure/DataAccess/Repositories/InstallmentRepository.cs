@@ -16,6 +16,7 @@ public sealed class InstallmentRepository(HozeloDbContext dbContext) : IInstallm
         var query = dbContext.Set<ExpenseInstallment>()
             .AsNoTracking()
             .Include(i => i.Expense).ThenInclude(e => e.Category)
+            .Include(i => i.Expense).ThenInclude(e => e.ExpenseType)
             .Where(i => i.Expense.UserId == userId)
             .Where(i =>
                 // vence no mês e não foi paga antes dele (em dia, atrasada ou em aberto)

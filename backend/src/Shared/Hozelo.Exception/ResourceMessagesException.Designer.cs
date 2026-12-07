@@ -120,6 +120,10 @@ public static class ResourceMessagesException
 
     public static string CATEGORY_NOT_EXPENSE => ResourceManager.GetString("CATEGORY_NOT_EXPENSE", Culture)!;
 
+    public static string EXPENSE_TYPE_NOT_EXISTS => ResourceManager.GetString("EXPENSE_TYPE_NOT_EXISTS", Culture)!;
+
+    public static string INCOME_HAS_NO_EXPENSE_TYPE => ResourceManager.GetString("INCOME_HAS_NO_EXPENSE_TYPE", Culture)!;
+
     public static string AMOUNT_TOO_HIGH => ResourceManager.GetString("AMOUNT_TOO_HIGH", Culture)!;
 
     public static string EXPECTED_DATE_EMPTY => ResourceManager.GetString("EXPECTED_DATE_EMPTY", Culture)!;
