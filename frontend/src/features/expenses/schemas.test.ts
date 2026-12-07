@@ -57,6 +57,7 @@ describe('expenseSchema (data-model.md ExpenseForm)', () => {
     expect(formToRequest(valid({ name: ' Geladeira ', notes: '  ' }))).toEqual({
       name: 'Geladeira',
       categoryId: 1,
+      expenseTypeId: null,
       amountType: 'Total',
       amount: 3500,
       isInstallment: false,
