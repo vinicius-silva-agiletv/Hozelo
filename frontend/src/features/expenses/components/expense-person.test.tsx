@@ -37,6 +37,20 @@ describe('Dividir com uma pessoa (US6)', () => {
     expect(bodyOf(calls.find((call) => call.key === 'POST /expenses')!.init)).toMatchObject({ personId: 1, personPercent: 50 })
   })
 
+  it('metade (50%) envia 50 sem digitar percentual', async () => {
+    const { dialog, calls } = await openFilledForm()
+
+    await userEvent.click(within(dialog).getByRole('switch', { name: 'Dividir com uma pessoa' }))
+    await userEvent.selectOptions(within(dialog).getByLabelText('Pessoa'), 'Sogro')
+    await userEvent.click(within(dialog).getByRole('radio', { name: 'Metade (50%)' }))
+    expect(within(dialog).queryByLabelText('Percentual (%)')).not.toBeInTheDocument()
+    expect(within(dialog).getByText(/^Parte de Sogro: R\$\s175,00 por parcela$/)).toBeInTheDocument()
+
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Cadastrar despesa' }))
+    expect(await screen.findByText('Despesa cadastrada.')).toBeInTheDocument()
+    expect(bodyOf(calls.find((call) => call.key === 'POST /expenses')!.init)).toMatchObject({ personId: 1, personPercent: 50 })
+  })
+
   it('integral envia 100% e a lista mostra a pessoa', async () => {
     const { dialog, calls } = await openFilledForm()
 
@@ -80,7 +94,9 @@ describe('Dividir com uma pessoa (US6)', () => {
     expect(await within(detail).findByText('Esposa · 50%')).toBeInTheDocument()
     await userEvent.click(within(detail).getByRole('button', { name: 'Editar' }))
     const form = await screen.findByRole('dialog', { name: 'Editar despesa' })
-    expect(within(form).getByLabelText('Percentual (%)')).toHaveValue(50)
+    // Despesa com 50% exato reabre como "Metade (50%)" (feature 012), sem o campo de percentual.
+    expect(within(form).getByRole('radio', { name: 'Metade (50%)' })).toBeChecked()
+    expect(within(form).queryByLabelText('Percentual (%)')).not.toBeInTheDocument()
 
     await userEvent.click(within(form).getByRole('switch', { name: 'Dividir com uma pessoa' }))
     await userEvent.click(within(form).getByRole('button', { name: 'Salvar' }))
