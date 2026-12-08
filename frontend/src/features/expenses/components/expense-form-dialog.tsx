@@ -277,6 +277,7 @@ function ExpenseFormBody({ mode, onDone }: { mode: ExpenseFormMode; onDone: () =
           errors={errors}
           periodCents={periodCents}
           periodLabel="por parcela"
+          allowHalf
         />
       </FieldGroup>
 

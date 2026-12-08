@@ -5,7 +5,8 @@
 export interface PersonSplitValues {
   splitWithPerson: boolean
   personId: number | null
-  shareMode: 'full' | 'percent'
+  /** Parte da pessoa: integral (100%), metade (50%, só despesa) ou percentual digitado. */
+  shareMode: 'full' | 'half' | 'percent'
   personPercent: number | null
 }
 
@@ -16,14 +17,22 @@ export const emptyPersonSplit: PersonSplitValues = {
   personPercent: null,
 }
 
-/** Valores do formulário a partir do que a API devolveu. */
-export function personSplitFromApi(person: { id: number } | null, percent: number | null): PersonSplitValues {
+/**
+ * Valores do formulário a partir do que a API devolveu. Com `allowHalf` (só despesa), uma parte de
+ * exatamente 50% volta como "Metade"; sem ele, 50% segue como "Percentual" (ex.: conta fixa).
+ */
+export function personSplitFromApi(
+  person: { id: number } | null,
+  percent: number | null,
+  allowHalf = false,
+): PersonSplitValues {
   const partial = percent !== null && percent < 100
+  const shareMode = !partial ? 'full' : allowHalf && percent === 50 ? 'half' : 'percent'
   return {
     splitWithPerson: person !== null,
     personId: person?.id ?? null,
-    shareMode: partial ? 'percent' : 'full',
-    personPercent: partial ? percent : null,
+    shareMode,
+    personPercent: shareMode === 'percent' ? percent : null,
   }
 }
 
@@ -37,11 +46,12 @@ export function checkPersonSplit(form: PersonSplitValues, issue: (path: string, 
   }
 }
 
-/** `personId`/`personPercent` para o envio (sem pessoa → ambos nulos; integral → 100). */
+/** `personId`/`personPercent` para o envio (sem pessoa → ambos nulos; integral → 100; metade → 50). */
 export function personSplitToRequest(form: PersonSplitValues) {
   const split = form.splitWithPerson && form.personId !== null
+  const percent = form.shareMode === 'full' ? 100 : form.shareMode === 'half' ? 50 : form.personPercent
   return {
     personId: split ? form.personId : null,
-    personPercent: split ? (form.shareMode === 'full' ? 100 : form.personPercent) : null,
+    personPercent: split ? percent : null,
   }
 }
