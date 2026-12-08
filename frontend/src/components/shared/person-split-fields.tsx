@@ -20,6 +20,8 @@ interface PersonSplitFieldsProps<T extends PersonSplitValues> {
   periodCents: number | null
   /** "por parcela" ou "por mês". */
   periodLabel: string
+  /** Mostra a opção "Metade (50%)" (só na despesa). */
+  allowHalf?: boolean
 }
 
 /** "Dividir com uma pessoa" (features 007 e 008): pessoa já cadastrada e parte integral ou %. */
@@ -28,7 +30,7 @@ export function PersonSplitFields<T extends PersonSplitValues>(props: PersonSpli
   const control = props.control as unknown as Control<PersonSplitValues>
   const register = props.register as unknown as UseFormRegister<PersonSplitValues>
   const errors = props.errors as FieldErrors<PersonSplitValues>
-  const { idPrefix, periodCents, periodLabel } = props
+  const { idPrefix, periodCents, periodLabel, allowHalf = false } = props
 
   const people = usePeople()
   const [split, personId, shareMode, percent] = useWatch({
@@ -38,7 +40,7 @@ export function PersonSplitFields<T extends PersonSplitValues>(props: PersonSpli
   const noPeople = people.isSuccess && people.data.length === 0
 
   const person = people.data?.find((p) => p.id === personId)
-  const sharePercent = shareMode === 'full' ? 100 : percent
+  const sharePercent = shareMode === 'full' ? 100 : shareMode === 'half' ? 50 : percent
   const shareText =
     person && periodCents !== null && periodCents > 0 && sharePercent && sharePercent >= 1 && sharePercent <= 100
       ? `Parte de ${person.name}: ${formatCurrency(fromCents(Math.round((periodCents * sharePercent) / 100)))} ${periodLabel}`
@@ -95,6 +97,7 @@ export function PersonSplitFields<T extends PersonSplitValues>(props: PersonSpli
                 value={field.value}
                 options={[
                   { value: 'full', label: 'Integral' },
+                  ...(allowHalf ? [{ value: 'half', label: 'Metade (50%)' }] : []),
                   { value: 'percent', label: 'Percentual' },
                 ]}
                 onChange={field.onChange}

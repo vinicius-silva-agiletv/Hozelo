@@ -19,7 +19,7 @@ export const expenseSchema = z
     notes: z.string().max(500, 'A observação deve ter no máximo 500 caracteres.'),
     splitWithPerson: z.boolean(),
     personId: z.number().nullable(),
-    shareMode: z.enum(['full', 'percent']),
+    shareMode: z.enum(['full', 'half', 'percent']),
     personPercent: z.number().or(z.nan()).nullable(),
   })
   .superRefine((form, ctx) => {
@@ -70,7 +70,8 @@ export function expenseToForm(expense: ResponseExpense): ExpenseForm {
     firstDueDate: expense.firstDueDate,
     alreadyPaidInstallments: 0,
     notes: expense.notes ?? '',
-    ...personSplitFromApi(expense.person, expense.personPercent),
+    // allowHalf: despesa com 50% exato volta como "Metade (50%)".
+    ...personSplitFromApi(expense.person, expense.personPercent, true),
   }
 }
 

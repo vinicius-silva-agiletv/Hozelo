@@ -17,7 +17,9 @@ export const recurrenceSchema = z
     notes: z.string().max(500, 'A observação deve ter no máximo 500 caracteres.'),
     splitWithPerson: z.boolean(),
     personId: z.number().nullable(),
-    shareMode: z.enum(['full', 'percent']),
+    // 'half' faz parte do tipo compartilhado (PersonSplitValues), mas a conta fixa nunca o usa
+    // (o formulário não habilita a opção "Metade"); incluí-lo mantém os tipos consistentes.
+    shareMode: z.enum(['full', 'half', 'percent']),
     personPercent: z.number().or(z.nan()).nullable(),
     /** Só no cadastro valor, início e fim são enviados (na edição a API não os aceita). */
     editing: z.boolean(),
