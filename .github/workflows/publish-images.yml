@@ -45,7 +45,7 @@ jobs:
       # Gera as tags: "latest" (sempre a última main) e "sha-<commit>" (versão fixa).
       - name: Metadados (tags)
         id: meta
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@v6
         with:
           images: ${{ steps.name.outputs.repo }}
           tags: |
