@@ -225,6 +225,7 @@ export function RecurrenceFormBody({ mode, onDone }: { mode: RecurrenceFormMode;
             errors={errors}
             periodCents={isEdit ? toCents(mode.recurrence.currentAmount) : amount > 0 ? toCents(amount) : null}
             periodLabel="por mês"
+            allowHalf
           />
         )}
       </FieldGroup>

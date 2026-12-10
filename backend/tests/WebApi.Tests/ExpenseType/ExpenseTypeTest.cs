@@ -76,6 +76,37 @@ public class ExpenseTypeTest(HozeloWebApplicationFactory factory) : FinanceTestB
     }
 
     [Fact]
+    public async Task Filter_Monthly_Installments_By_Type_And_Without_Type()
+    {
+        var token = await CreateAccountAndGetToken();
+        var fonte = await CreateCategory(token, "Cartão");
+        var carro = await CreateCategory(token, "Carro", CategoryType.ExpenseType);
+        var month = FirstOfMonth(0);
+
+        var withCar = RequestRegisterExpenseJsonBuilder.Single(fonte, 200m, month);
+        withCar.ExpenseTypeId = carro;
+        await CreateExpense(token, withCar);
+        await CreateExpense(token, RequestRegisterExpenseJsonBuilder.Single(fonte, 50m, month)); // sem tipo
+
+        var query = $"installments?year={month.Year}&month={month.Month}";
+
+        var all = await ReadJson(await DoGet(query, token));
+        Items(all, "installments").Count.ShouldBe(2);
+
+        var byType = await ReadJson(await DoGet($"{query}&expenseTypeId={carro}", token));
+        var typed = Items(byType, "installments");
+        typed.Count.ShouldBe(1);
+        typed[0].GetProperty("expenseType").GetProperty("name").GetString().ShouldBe("Carro");
+        byType.GetProperty("totalAmount").GetDecimal().ShouldBe(200m);
+
+        var untyped = await ReadJson(await DoGet($"{query}&withoutExpenseType=true", token));
+        var rows = Items(untyped, "installments");
+        rows.Count.ShouldBe(1);
+        rows[0].GetProperty("expenseType").ValueKind.ShouldBe(JsonValueKind.Null);
+        untyped.GetProperty("totalAmount").GetDecimal().ShouldBe(50m);
+    }
+
+    [Fact]
     public async Task Summary_Groups_Expenses_By_Type_With_Untyped_Group()
     {
         var token = await CreateAccountAndGetToken();

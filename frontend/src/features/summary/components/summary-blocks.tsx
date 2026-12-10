@@ -65,42 +65,29 @@ export function SummaryHero({ hero }: { hero: Hero }) {
   )
 }
 
-/** Cartões de previsto e realizado (FR-001). */
+/** Cartão do previsto do mês (FR-001). */
 export function SummaryTotals({ summary }: { summary: ResponseMonthlySummary }) {
-  const groups = [
-    {
-      title: 'Previsto',
-      rows: [
-        ['Entradas', summary.forecast.incomes],
-        ['Saídas', summary.forecast.expenses],
-        ['Saldo', summary.forecast.balance],
-      ],
-    },
-    {
-      title: 'Realizado',
-      rows: [
-        ['Recebido', summary.realized.received],
-        ['Pago', summary.realized.paid],
-        ['Saldo', summary.realized.balance],
-      ],
-    },
+  // Só o previsto: entradas, saídas e saldo do mês (o "realizado" saiu da tela a pedido da família;
+  // o que já foi pago/recebido continua visível nas listas e nas pendências).
+  const rows = [
+    ['Entradas', summary.forecast.incomes],
+    ['Saídas', summary.forecast.expenses],
+    ['Saldo', summary.forecast.balance],
   ] as const
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
-      {groups.map((group) => (
-        <section key={group.title} aria-label={group.title} className="rounded-xl border p-3">
-          <h2 className="mb-1 text-sm font-medium">{group.title}</h2>
-          <dl className="space-y-1 text-sm">
-            {group.rows.map(([label, value]) => (
-              <div key={label} className={cn('flex justify-between gap-3', label === 'Saldo' && 'border-t pt-1 font-medium')}>
-                <dt className="text-muted-foreground">{label}</dt>
-                <dd className={label === 'Saldo' ? signed(value) : 'tabular-nums'}>{formatCurrency(value)}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-      ))}
-    </div>
+    <section aria-label="Previsto" className="rounded-xl border p-3">
+      <h2 className="mb-2 text-sm font-medium">Previsto</h2>
+      <dl className="grid grid-cols-3 gap-2 text-sm">
+        {rows.map(([label, value]) => (
+          <div key={label} className="min-w-0">
+            <dt className="text-xs text-muted-foreground">{label}</dt>
+            <dd className={cn('font-heading text-sm font-semibold break-words sm:text-lg', label === 'Saldo' ? signed(value) : 'tabular-nums')}>
+              {formatCurrency(value)}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </section>
   )
 }
 

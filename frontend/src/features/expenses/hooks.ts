@@ -12,6 +12,7 @@ import type {
 } from '@/types/api'
 
 import { expensesApi } from './api'
+import type { ExpenseTypeFilter } from './expense-type-filter'
 
 /** Categoria do endereço só vale se existir (Edge Cases: id desconhecido → todas). */
 export function useValidCategoryId(categoryId: number | null) {
@@ -20,18 +21,25 @@ export function useValidCategoryId(categoryId: number | null) {
   return categories.data.some((category) => category.id === categoryId) ? categoryId : null
 }
 
-export function useMonthlyInstallments(month: string, categoryId: number | null) {
+export function useMonthlyInstallments(month: string, categoryId: number | null, expenseType: ExpenseTypeFilter = null) {
   return useQuery({
-    queryKey: queryKeys.monthlyInstallments(month, categoryId),
-    queryFn: () => expensesApi.monthly(month, categoryId),
+    queryKey: queryKeys.monthlyInstallments(month, categoryId, expenseType),
+    queryFn: () => expensesApi.monthly(month, categoryId, expenseType),
   })
 }
 
-export function useExpenses(categoryId: number | null, status: ExpenseStatus | null) {
+export function useExpenses(categoryId: number | null, status: ExpenseStatus | null, expenseType: ExpenseTypeFilter = null) {
   return useQuery({
-    queryKey: queryKeys.expenseList({ categoryId, status }),
-    queryFn: () => expensesApi.list(categoryId, status),
+    queryKey: queryKeys.expenseList({ categoryId, status, expenseType }),
+    queryFn: () => expensesApi.list(categoryId, status, expenseType),
   })
+}
+
+/** Tipo do endereço só vale se existir (id desconhecido → todos); "sem tipo" sempre vale. */
+export function useValidExpenseType(filter: ExpenseTypeFilter): ExpenseTypeFilter {
+  const types = useCategories('ExpenseType')
+  if (typeof filter !== 'number' || !types.data) return filter
+  return types.data.some((type) => type.id === filter) ? filter : null
 }
 
 export function useExpense(id: number | null) {

@@ -17,7 +17,8 @@ public sealed class GetMonthlyInstallmentsUseCase(
     private const int MinYear = 2000;
     private const int MaxYear = 2100;
 
-    public async Task<ResponseMonthlyInstallmentsJson> Execute(int? year, int? month, long? categoryId)
+    public async Task<ResponseMonthlyInstallmentsJson> Execute(
+        int? year, int? month, long? categoryId, long? expenseTypeId = null, bool withoutExpenseType = false)
     {
         var (targetYear, targetMonth) = ResolveMonth(year, month);
 
@@ -27,6 +28,9 @@ public sealed class GetMonthlyInstallmentsUseCase(
         var installments = await readOnlyRepository.GetByMonth(user.Id, monthStart, monthStart.AddMonths(1), categoryId);
 
         var items = installments
+            // Filtro por tipo de despesa (natureza), como na lista de despesas: um tipo ou "sem tipo".
+            .Where(i => !withoutExpenseType || i.Expense.ExpenseTypeId is null)
+            .Where(i => expenseTypeId is null || i.Expense.ExpenseTypeId == expenseTypeId)
             .Select(i => (Installment: i, PaidInAdvance: IsPaidInAdvance(i)))
             .OrderBy(x => x.PaidInAdvance ? x.Installment.PaidOn!.Value : x.Installment.DueDate)
             .ThenBy(x => x.Installment.Expense.Name)
@@ -48,6 +52,9 @@ public sealed class GetMonthlyInstallmentsUseCase(
                 ExpenseId = x.Installment.ExpenseId,
                 ExpenseName = x.Installment.Expense.Name,
                 Category = ExpenseMapper.ToCategorySummary(x.Installment.Expense.Category),
+                ExpenseType = x.Installment.Expense.ExpenseType is null
+                    ? null
+                    : ExpenseMapper.ToCategorySummary(x.Installment.Expense.ExpenseType),
                 Number = x.Installment.Number,
                 InstallmentsCount = x.Installment.Expense.InstallmentsCount,
                 DueDate = x.Installment.DueDate,

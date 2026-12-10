@@ -4,6 +4,8 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { currentMonth, isWithinRange } from '@/lib/month'
 import type { ExpenseStatus } from '@/types/api'
 
+import { expenseTypeParam, parseExpenseTypeParam, type ExpenseTypeFilter } from './expense-type-filter'
+
 export type ExpensesTab = 'mes' | 'todas'
 
 const statusFromParam: Record<string, ExpenseStatus> = { abertas: 'Open', quitadas: 'Paid' }
@@ -34,6 +36,7 @@ export function useExpensesUrl() {
   const month = validMonth(params.get('mes')) ?? currentMonth()
   const categoryId = positiveInt(params.get('categoria'))
   const status = statusFromParam[params.get('situacao') ?? ''] ?? null
+  const expenseType = parseExpenseTypeParam(params.get('tipo'))
   const expenseId = positiveInt(params.get('despesa'))
 
   const update = useCallback(
@@ -60,11 +63,13 @@ export function useExpensesUrl() {
     month,
     categoryId,
     status,
+    expenseType,
     expenseId,
     setTab: (next: ExpensesTab) => update({ aba: next === 'mes' ? null : next }),
     setMonth: (next: string) => update({ mes: next === currentMonth() ? null : next }),
     setCategoryId: (next: number | null) => update({ categoria: next === null ? null : String(next) }),
     setStatus: (next: ExpenseStatus | null) => update({ situacao: next === null ? null : statusToParam[next] }),
+    setExpenseType: (next: ExpenseTypeFilter) => update({ tipo: expenseTypeParam(next) }),
     openExpense: (id: number) => update({ despesa: String(id) }, { push: true, state: { [DETAIL_STATE]: true } }),
     closeExpense: () => {
       if (fromDetailPush) navigate(-1)

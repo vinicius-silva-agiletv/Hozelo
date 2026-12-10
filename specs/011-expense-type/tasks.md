@@ -96,7 +96,7 @@ description: "Task list — Tipo de despesa (natureza do gasto)"
 
 - [ ] T024 [US3] Filtro opcional por `expenseTypeId` (incluindo "sem tipo") na listagem de despesas: use case em `backend/src/Backend/Hozelo.Application/UseCases/Expense/` e consulta no `ExpenseRepository` (ver contracts/api.md § Lista de despesas).
 - [ ] T025 [US3] Agregação "Gastos por tipo" no resumo mensal: somar parcelas de despesas e ocorrências de contas fixas do mês por `expense_type_id` (grupo `null` = "sem tipo"), em `backend/src/Backend/Hozelo.Application/UseCases/Summary/`; adicionar `ExpensesByType` a `ResponseMonthlySummaryJson` em `backend/src/Shared/Hozelo.Communication/Responses/` (ver research.md §6, contracts/api.md § Resumo).
-- [ ] T026 [P] [US3] Filtro por tipo na lista de despesas em `frontend/src/features/expenses/` (visão "todas").
+- [X] T026 [P] [US3] Filtro por tipo na lista de despesas em `frontend/src/features/expenses/` (visão "todas").
 - [ ] T027 [P] [US3] Seção "Gastos por tipo" no resumo em `frontend/src/features/summary/` (lista tipo → total, com "sem tipo").
 - [ ] T028 [US3] UseCases.Tests/WebApi.Tests: filtro por tipo e agregação `expensesByType` (incluindo contas fixas e "sem tipo") em `backend/tests/`.
 - [ ] T029 [P] [US3] Frontend (Vitest): filtro e seção do resumo em `frontend/src/features/{expenses,summary}/`.

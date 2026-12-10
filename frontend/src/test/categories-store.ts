@@ -15,6 +15,7 @@ export function categoriesStore(initial: Omit<ResponseCategory, 'id'>[] = []) {
   const routes: Routes = {
     'GET /categories?type=Expense': () => ({ status: 200, body: { categories: items.filter((c) => c.type === 'Expense') } }),
     'GET /categories?type=Income': () => ({ status: 200, body: { categories: items.filter((c) => c.type === 'Income') } }),
+    'GET /categories?type=ExpenseType': () => ({ status: 200, body: { categories: items.filter((c) => c.type === 'ExpenseType') } }),
     'POST /categories': (init: RequestInit) => {
       const { name, type } = bodyOf(init)
       if (duplicated(name, type)) return { status: 409, body: { errors: ['Já existe uma categoria com esse nome.'] } }

@@ -10,7 +10,7 @@ import { AllExpensesView } from '../components/all-expenses-view'
 import { ExpenseDetailDialog } from '../components/expense-detail-dialog'
 import { ExpenseFormDialog, type ExpenseFormMode } from '../components/expense-form-dialog'
 import { MonthView } from '../components/month-view'
-import { useValidCategoryId } from '../hooks'
+import { useValidCategoryId, useValidExpenseType } from '../hooks'
 import { useExpensesUrl, type ExpensesTab } from '../use-expenses-url'
 
 /** Despesas (/despesas): abas Mês e Todas, detalhe e formulários (clarify Q2). */
@@ -18,6 +18,7 @@ export function ExpensesPage() {
   useDocumentTitle('Despesas')
   const url = useExpensesUrl()
   const categoryId = useValidCategoryId(url.categoryId)
+  const expenseType = useValidExpenseType(url.expenseType)
   const [form, setForm] = useState<ExpenseFormMode | null>(null)
 
   const openCreate = () => setForm({ kind: 'create', viewMonth: url.tab === 'mes' ? url.month : null })
@@ -46,6 +47,8 @@ export function ExpensesPage() {
             categoryId={categoryId}
             onMonthChange={url.setMonth}
             onCategoryChange={url.setCategoryId}
+            expenseType={expenseType}
+            onExpenseTypeChange={url.setExpenseType}
             onOpenExpense={url.openExpense}
             onCreate={openCreate}
           />
@@ -56,6 +59,8 @@ export function ExpensesPage() {
             status={url.status}
             onCategoryChange={url.setCategoryId}
             onStatusChange={url.setStatus}
+            expenseType={expenseType}
+            onExpenseTypeChange={url.setExpenseType}
             onOpenExpense={url.openExpense}
             onCreate={openCreate}
           />

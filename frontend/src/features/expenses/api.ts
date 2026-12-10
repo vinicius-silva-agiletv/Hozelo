@@ -9,6 +9,8 @@ import type {
   ResponseMonthlyInstallments,
 } from '@/types/api'
 
+import { expenseTypeQuery, type ExpenseTypeFilter } from './expense-type-filter'
+
 const query = (params: Record<string, string | number | null | undefined>) => {
   const search = new URLSearchParams()
   for (const [key, value] of Object.entries(params)) {
@@ -20,12 +22,14 @@ const query = (params: Record<string, string | number | null | undefined>) => {
 
 export const expensesApi = {
   /** month: "yyyy-MM" */
-  monthly: (month: string, categoryId: number | null) => {
+  monthly: (month: string, categoryId: number | null, expenseType: ExpenseTypeFilter = null) => {
     const [year, m] = month.split('-').map(Number)
-    return api.get<ResponseMonthlyInstallments>(`/installments${query({ year, month: m, categoryId })}`)
+    return api.get<ResponseMonthlyInstallments>(
+      `/installments${query({ year, month: m, categoryId, ...expenseTypeQuery(expenseType) })}`,
+    )
   },
-  list: (categoryId: number | null, status: ExpenseStatus | null) =>
-    api.get<ResponseExpenses>(`/expenses${query({ categoryId, status })}`),
+  list: (categoryId: number | null, status: ExpenseStatus | null, expenseType: ExpenseTypeFilter = null) =>
+    api.get<ResponseExpenses>(`/expenses${query({ categoryId, status, ...expenseTypeQuery(expenseType) })}`),
   get: (id: number) => api.get<ResponseExpense>(`/expenses/${id}`),
   create: (request: RequestRegisterExpense) => api.post<ResponseExpense>('/expenses', request),
   update: (id: number, request: RequestUpdateExpense) => api.put<ResponseExpense>(`/expenses/${id}`, request),

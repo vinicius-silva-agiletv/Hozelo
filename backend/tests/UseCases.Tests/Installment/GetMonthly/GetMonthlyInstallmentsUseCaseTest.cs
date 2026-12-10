@@ -37,6 +37,30 @@ public class GetMonthlyInstallmentsUseCaseTest
     }
 
     [Fact]
+    public async Task Filters_By_Expense_Type_Or_Without_Type_And_Totals_Follow()
+    {
+        var typed = ExpenseBuilder.Build(count: 1);
+        typed.ExpenseTypeId = 77;
+        var untyped = ExpenseBuilder.Build(count: 1);
+        untyped.ExpenseTypeId = null;
+        var typedInstallment = typed.Installments.Single();
+        var untypedInstallment = untyped.Installments.Single();
+        _repository.Setup(r => r.GetByMonth(It.IsAny<long>(), It.IsAny<DateOnly>(), It.IsAny<DateOnly>(), It.IsAny<long?>()))
+            .ReturnsAsync([typedInstallment, untypedInstallment]);
+
+        var byType = await UseCase().Execute(2026, 11, null, expenseTypeId: 77);
+        byType.Installments.Select(i => i.ExpenseId).ShouldBe([typed.Id]);
+        byType.TotalAmount.ShouldBe(typedInstallment.Amount);
+
+        var withoutType = await UseCase().Execute(2026, 11, null, withoutExpenseType: true);
+        withoutType.Installments.Select(i => i.ExpenseId).ShouldBe([untyped.Id]);
+        withoutType.TotalAmount.ShouldBe(untypedInstallment.Amount);
+
+        var all = await UseCase().Execute(2026, 11, null);
+        all.Installments.Count.ShouldBe(2);
+    }
+
+    [Fact]
     public async Task Empty_Month_Has_Zero_Totals()
     {
         _repository.Setup(r => r.GetByMonth(It.IsAny<long>(), It.IsAny<DateOnly>(), It.IsAny<DateOnly>(), It.IsAny<long?>()))

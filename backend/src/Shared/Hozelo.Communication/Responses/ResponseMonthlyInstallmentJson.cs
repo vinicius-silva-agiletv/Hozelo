@@ -8,6 +8,9 @@ public class ResponseMonthlyInstallmentJson
 
     public ResponseCategorySummaryJson Category { get; set; } = new();
 
+    /// <summary>Tipo de despesa (natureza); null quando sem tipo (feature 011).</summary>
+    public ResponseCategorySummaryJson? ExpenseType { get; set; }
+
     public int Number { get; set; }
 
     public int InstallmentsCount { get; set; }

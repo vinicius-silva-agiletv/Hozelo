@@ -7,9 +7,11 @@ export const queryKeys = {
   categoriesByType: (type: CategoryType) => ['categories', type] as const,
   openingBalance: ['opening-balance'] as const,
   installments: ['installments'] as const,
-  monthlyInstallments: (month: string, categoryId: number | null) => ['installments', month, categoryId] as const,
+  monthlyInstallments: (month: string, categoryId: number | null, expenseType: number | 'none' | null = null) =>
+    ['installments', month, categoryId, expenseType] as const,
   expenses: ['expenses'] as const,
-  expenseList: (filters: { categoryId: number | null; status: ExpenseStatus | null }) => ['expenses', filters] as const,
+  expenseList: (filters: { categoryId: number | null; status: ExpenseStatus | null; expenseType?: number | 'none' | null }) =>
+    ['expenses', filters] as const,
   expense: (id: number) => ['expense', id] as const,
   people: ['people'] as const,
   summary: ['summary'] as const,

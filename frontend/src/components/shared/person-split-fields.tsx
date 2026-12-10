@@ -20,7 +20,7 @@ interface PersonSplitFieldsProps<T extends PersonSplitValues> {
   periodCents: number | null
   /** "por parcela" ou "por mês". */
   periodLabel: string
-  /** Mostra a opção "Metade (50%)" (só na despesa). */
+  /** Mostra a opção "Metade (50%)" (despesa e conta fixa). */
   allowHalf?: boolean
 }
 

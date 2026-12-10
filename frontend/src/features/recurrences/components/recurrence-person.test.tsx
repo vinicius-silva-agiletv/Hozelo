@@ -59,6 +59,34 @@ describe('Dividir conta fixa com uma pessoa (US7)', () => {
     expect(within(dialog).getByRole('switch', { name: 'Dividir com uma pessoa' })).toBeDisabled()
   })
 
+  it('"Metade (50%)" envia 50 sem digitar e mostra a parte por mês', async () => {
+    const { dialog, calls } = await openNewBill()
+
+    await userEvent.click(within(dialog).getByRole('switch', { name: 'Dividir com uma pessoa' }))
+    await userEvent.selectOptions(within(dialog).getByLabelText('Pessoa'), 'Esposa')
+    await userEvent.click(within(dialog).getByRole('radio', { name: 'Metade (50%)' }))
+    expect(within(dialog).queryByLabelText('Percentual (%)')).not.toBeInTheDocument()
+    expect(within(dialog).getByText(/^Parte de Esposa: R\$\s60,00 por mês$/)).toBeInTheDocument()
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Cadastrar' }))
+
+    expect(await screen.findByText('Conta fixa cadastrada.')).toBeInTheDocument()
+    expect(bodyOf(calls.find((call) => call.key === 'POST /recurrences')!.init)).toMatchObject({ personId: 2, personPercent: 50 })
+  })
+
+  it('conta fixa com 50% reabre como "Metade (50%)"', async () => {
+    await renderFinance('/contas-fixas?recorrencia=1', {
+      people,
+      recurrences: [
+        { kind: 'Expense', name: 'Internet', categoryId: INTERNET, amount: 120, dayOfMonth: 10, startMonth: addMonths(month, -1), personId: 2, personPercent: 50 },
+      ],
+    })
+    const detail = await screen.findByRole('dialog', { name: 'Internet' })
+    await userEvent.click(await within(detail).findByRole('button', { name: 'Editar' }))
+    const form = await screen.findByRole('dialog', { name: 'Editar recorrência' })
+    expect(within(form).getByRole('radio', { name: 'Metade (50%)' })).toBeChecked()
+    expect(within(form).queryByLabelText('Percentual (%)')).not.toBeInTheDocument()
+  })
+
   it('receita recorrente não oferece a divisão; detalhe mostra a pessoa da conta fixa', async () => {
     await renderFinance('/contas-fixas?recorrencia=1', {
       people,

@@ -18,6 +18,7 @@ interface StoredExpense {
   id: number
   name: string
   category: CategorySummary
+  expenseType: CategorySummary | null
   amountType: 'Total' | 'Installment'
   isInstallment: boolean
   notes: string | null
@@ -38,6 +39,7 @@ export interface SeedExpense {
   notes?: string | null
   personId?: number | null
   personPercent?: number | null
+  expenseTypeId?: number | null
 }
 
 const monthOf = (iso: string) => iso.slice(0, 7)
@@ -51,15 +53,28 @@ export function expensesStore({
   categories,
   people = [],
   expenses = [],
+  expenseTypes = [],
 }: {
   categories: CategorySummary[]
   people?: ResponsePerson[]
   expenses?: SeedExpense[]
+  /** Tipos de despesa (natureza, feature 011) que um lançamento pode usar. */
+  expenseTypes?: CategorySummary[]
 }) {
   let nextId = 1
   const items: StoredExpense[] = []
 
   const findCategory = (id: number) => categories.find((c) => c.id === id)
+  const findExpenseType = (id: number | null | undefined) => {
+    const type = expenseTypes.find((t) => t.id === id)
+    return type ? { id: type.id, name: type.name } : null
+  }
+  // Filtros por tipo como na API: `expenseTypeId` ou `withoutExpenseType=true`.
+  const matchesType = (params: URLSearchParams, type: CategorySummary | null) => {
+    if (params.get('withoutExpenseType') === 'true' && type !== null) return false
+    const typeId = params.get('expenseTypeId')
+    return !typeId || type?.id === Number(typeId)
+  }
   const findPerson = (id: number | null | undefined) => {
     const person = people.find((p) => p.id === id)
     return person ? { id: person.id, name: person.name } : null
@@ -85,6 +100,7 @@ export function expensesStore({
       id: nextId++,
       name: request.name.trim(),
       category: { id: category.id, name: category.name },
+      expenseType: findExpenseType(request.expenseTypeId),
       amountType: request.amountType ?? 'Total',
       isInstallment: (request.installmentsCount ?? 1) > 1,
       notes: request.notes ?? null,
@@ -110,6 +126,7 @@ export function expensesStore({
       id: expense.id,
       name: expense.name,
       category: expense.category,
+      expenseType: expense.expenseType,
       amountType: expense.amountType,
       totalAmount: total,
       installmentAmount: installments[0].amount,
@@ -144,6 +161,7 @@ export function expensesStore({
     const rows: (ResponseMonthlyInstallment & { sortDate: string })[] = []
     for (const expense of items) {
       if (categoryId !== null && expense.category.id !== categoryId) continue
+      if (!matchesType(params, expense.expenseType)) continue
       for (const installment of expense.installments) {
         const paidInAdvance = installment.isPaid && !!installment.paidOn && monthOf(installment.paidOn) < monthOf(installment.dueDate)
         const shownMonth = paidInAdvance ? monthOf(installment.paidOn!) : monthOf(installment.dueDate)
@@ -152,6 +170,7 @@ export function expensesStore({
           expenseId: expense.id,
           expenseName: expense.name,
           category: expense.category,
+          expenseType: expense.expenseType,
           number: installment.number,
           installmentsCount: expense.installments.length,
           dueDate: installment.dueDate,
@@ -189,6 +208,7 @@ export function expensesStore({
       .map(toResponse)
       .filter((e) => categoryId === null || e.category.id === categoryId)
       .filter((e) => !status || e.status === status)
+      .filter((e) => matchesType(params, e.expenseType ?? null))
       .sort((a, b) => (a.nextDueDate ?? '9999').localeCompare(b.nextDueDate ?? '9999'))
       .map((expense) => {
         const short: Omit<ResponseExpense, 'installments'> & { installments?: unknown } = { ...expense }
@@ -250,6 +270,7 @@ export function expensesStore({
         Object.assign(expense, {
           name: body.name.trim(),
           category: { id: category.id, name: category.name },
+          expenseType: findExpenseType(body.expenseTypeId),
           amountType: body.amountType,
           isInstallment: body.isInstallment,
           notes: body.notes,
