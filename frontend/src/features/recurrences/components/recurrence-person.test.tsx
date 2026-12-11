@@ -11,7 +11,7 @@ const month = currentMonth()
 const people = [person(1, 'Sogro'), person(2, 'Esposa')]
 
 async function openNewBill(options: Parameters<typeof renderFinance>[1] = {}) {
-  const api = await renderFinance('/contas-fixas', { people, ...options })
+  const api = await renderFinance('/despesas?aba=contas-fixas', { people, ...options })
   await userEvent.click((await screen.findAllByRole('button', { name: 'Nova conta fixa' }))[0])
   const dialog = await screen.findByRole('dialog', { name: 'Nova conta fixa' })
   await userEvent.type(within(dialog).getByLabelText('Nome'), 'Internet')
@@ -74,7 +74,7 @@ describe('Dividir conta fixa com uma pessoa (US7)', () => {
   })
 
   it('conta fixa com 50% reabre como "Metade (50%)"', async () => {
-    await renderFinance('/contas-fixas?recorrencia=1', {
+    await renderFinance('/despesas?aba=contas-fixas&recorrencia=1', {
       people,
       recurrences: [
         { kind: 'Expense', name: 'Internet', categoryId: INTERNET, amount: 120, dayOfMonth: 10, startMonth: addMonths(month, -1), personId: 2, personPercent: 50 },
@@ -88,7 +88,7 @@ describe('Dividir conta fixa com uma pessoa (US7)', () => {
   })
 
   it('receita recorrente não oferece a divisão; detalhe mostra a pessoa da conta fixa', async () => {
-    await renderFinance('/contas-fixas?recorrencia=1', {
+    await renderFinance('/despesas?aba=contas-fixas&recorrencia=1', {
       people,
       recurrences: [
         { kind: 'Expense', name: 'Internet', categoryId: INTERNET, amount: 120, dayOfMonth: 10, startMonth: addMonths(month, -1), personId: 2, personPercent: 50 },

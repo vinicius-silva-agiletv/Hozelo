@@ -9,7 +9,7 @@ describe('derivações do resumo (data-model.md)', () => {
     expect(ledgerLink({ source: 'Installment', sourceId: 3, direction: 'Expense', month: '2026-11' })).toBe('/despesas?despesa=3')
     expect(ledgerLink({ source: 'Income', sourceId: 4, direction: 'Income', month: '2026-11' })).toBe('/receitas?receita=4')
     expect(ledgerLink({ source: 'Recurrence', sourceId: 5, direction: 'Income', month: '2026-11' })).toBe('/receitas?recorrencia=5')
-    expect(ledgerLink({ source: 'Recurrence', sourceId: 6, direction: 'Expense', month: '2026-11' })).toBe('/contas-fixas?recorrencia=6')
+    expect(ledgerLink({ source: 'Recurrence', sourceId: 6, direction: 'Expense', month: '2026-11' })).toBe('/despesas?aba=contas-fixas&recorrencia=6')
     expect(ledgerLink({ source: 'Reimbursement', sourceId: 2, direction: 'Income', month: '2026-10' })).toBe('/pessoas/2?mes=2026-10')
   })
 

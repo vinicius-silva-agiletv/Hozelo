@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 
@@ -6,6 +6,7 @@ import { formatCurrency } from '@/lib/format'
 import { addMonths, currentMonth, formatMonth } from '@/lib/month'
 import { EDUCACAO, INTERNET, LUZ, renderFinance } from '@/test/finance-setup'
 import { bodyOf } from '@/test/mock-api'
+import { currentLocation } from '@/test/render'
 
 const month = currentMonth()
 const next = addMonths(month, 1)
@@ -25,9 +26,10 @@ const bill = (name: string, categoryId: number, amount: number, dayOfMonth: numb
 
 describe('Contas fixas (US4)', () => {
   it('lista as contas do mês por dia com valor e total', async () => {
-    await renderFinance('/contas-fixas', { recurrences: [bill('Luz', LUZ, 250, 15), bill('Internet', INTERNET, 120, 10)] })
+    await renderFinance('/despesas?aba=contas-fixas', { recurrences: [bill('Luz', LUZ, 250, 15), bill('Internet', INTERNET, 120, 10)] })
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Contas fixas' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Despesas' })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Contas fixas' })).toHaveAttribute('aria-selected', 'true')
     expect(document.title).toBe('Contas fixas · Hozelo')
     await screen.findByRole('list', { name: `Contas fixas de ${formatMonth(month)}` })
     expect(rows().map((row) => within(row).getByRole('button', { name: /^Abrir/ }).getAttribute('aria-label'))).toEqual(['Abrir Internet', 'Abrir Luz'])
@@ -38,7 +40,7 @@ describe('Contas fixas (US4)', () => {
   })
 
   it('sem marcação de pago: só ajustar e pular o mês no menu', async () => {
-    await renderFinance('/contas-fixas', { recurrences: [bill('Internet', INTERNET, 120, 10)] })
+    await renderFinance('/despesas?aba=contas-fixas', { recurrences: [bill('Internet', INTERNET, 120, 10)] })
 
     await screen.findByRole('list', { name: `Contas fixas de ${formatMonth(month)}` })
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
@@ -48,7 +50,7 @@ describe('Contas fixas (US4)', () => {
   })
 
   it('cadastra conta com início futuro: aparece só a partir dele', async () => {
-    const { calls } = await renderFinance('/contas-fixas')
+    const { calls } = await renderFinance('/despesas?aba=contas-fixas')
     await userEvent.click((await screen.findAllByRole('button', { name: 'Nova conta fixa' }))[0])
     const dialog = await screen.findByRole('dialog', { name: 'Nova conta fixa' })
 
@@ -74,7 +76,7 @@ describe('Contas fixas (US4)', () => {
   })
 
   it('encerrada fica fora do mês e aparece em "Encerradas"', async () => {
-    await renderFinance('/contas-fixas', {
+    await renderFinance('/despesas?aba=contas-fixas', {
       recurrences: [bill('Academia', LUZ, 99, 20, { endMonth: addMonths(month, -1) }), bill('Internet', INTERNET, 120, 10)],
     })
 
@@ -85,8 +87,30 @@ describe('Contas fixas (US4)', () => {
     expect(ended).toHaveTextContent(`encerrada em ${formatMonth(addMonths(month, -1))}`)
   })
 
+  it('aba "Contas fixas" em Despesas: troca o botão do cabeçalho e fica no endereço', async () => {
+    await renderFinance('/despesas', { recurrences: [bill('Internet', INTERNET, 120, 10)] })
+
+    expect(await screen.findByRole('button', { name: 'Nova despesa' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('tab', { name: 'Contas fixas' }))
+
+    await screen.findByRole('list', { name: `Contas fixas de ${formatMonth(month)}` })
+    expect(currentLocation()).toBe('/despesas?aba=contas-fixas')
+    expect(screen.queryByRole('button', { name: 'Nova despesa' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getAllByRole('button', { name: 'Nova conta fixa' })[0])
+    expect(await screen.findByRole('dialog', { name: 'Nova conta fixa' })).toBeInTheDocument()
+  })
+
+  it('endereço antigo /contas-fixas leva à aba, mantendo mês e conta aberta', async () => {
+    await renderFinance(`/contas-fixas?mes=${next}&recorrencia=1`, { recurrences: [bill('Internet', INTERNET, 120, 10)] })
+
+    await waitFor(() => expect(currentLocation()).toBe(`/despesas?mes=${next}&recorrencia=1&aba=contas-fixas`))
+    expect(await screen.findByRole('dialog', { name: 'Internet' })).toBeInTheDocument()
+    // O detalhe aberto esconde o resto da tela da árvore de acessibilidade.
+    expect(screen.getByRole('tab', { name: 'Contas fixas', hidden: true })).toHaveAttribute('aria-selected', 'true')
+  })
+
   it('mês sem contas mostra estado vazio', async () => {
-    await renderFinance('/contas-fixas')
+    await renderFinance('/despesas?aba=contas-fixas')
     expect(await screen.findByText('Nenhuma conta fixa neste mês')).toBeInTheDocument()
   })
 })

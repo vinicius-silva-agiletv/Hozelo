@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { PageHeader } from '@/components/shared/page-header'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { FixedBillsView } from '@/features/fixed-bills/components/fixed-bills-view'
 import { useDocumentTitle } from '@/lib/use-document-title'
 
 import { AllExpensesView } from '../components/all-expenses-view'
@@ -13,13 +14,15 @@ import { MonthView } from '../components/month-view'
 import { useValidCategoryId, useValidExpenseType } from '../hooks'
 import { useExpensesUrl, type ExpensesTab } from '../use-expenses-url'
 
-/** Despesas (/despesas): abas Mês e Todas, detalhe e formulários (clarify Q2). */
+/** Despesas (/despesas): abas Mês, Todas e Contas fixas, detalhe e formulários (clarify Q2). */
 export function ExpensesPage() {
-  useDocumentTitle('Despesas')
   const url = useExpensesUrl()
+  const isFixedBills = url.tab === 'contas-fixas'
+  useDocumentTitle(isFixedBills ? 'Contas fixas' : 'Despesas')
   const categoryId = useValidCategoryId(url.categoryId)
   const expenseType = useValidExpenseType(url.expenseType)
   const [form, setForm] = useState<ExpenseFormMode | null>(null)
+  const [creatingFixedBill, setCreatingFixedBill] = useState(false)
 
   const openCreate = () => setForm({ kind: 'create', viewMonth: url.tab === 'mes' ? url.month : null })
 
@@ -27,12 +30,19 @@ export function ExpensesPage() {
     <div className="space-y-6">
       <PageHeader
         title="Despesas"
-        description="Contas, compras e parcelas da família."
+        description={isFixedBills ? 'Internet, luz, água e outras contas mensais.' : 'Contas, compras e parcelas da família.'}
         actions={
-          <Button onClick={openCreate}>
-            <Plus aria-hidden />
-            Nova despesa
-          </Button>
+          isFixedBills ? (
+            <Button onClick={() => setCreatingFixedBill(true)}>
+              <Plus aria-hidden />
+              Nova conta fixa
+            </Button>
+          ) : (
+            <Button onClick={openCreate}>
+              <Plus aria-hidden />
+              Nova despesa
+            </Button>
+          )
         }
       />
 
@@ -40,6 +50,7 @@ export function ExpensesPage() {
         <TabsList>
           <TabsTrigger value="mes">Mês</TabsTrigger>
           <TabsTrigger value="todas">Todas</TabsTrigger>
+          <TabsTrigger value="contas-fixas">Contas fixas</TabsTrigger>
         </TabsList>
         <TabsContent value="mes" className="pt-2">
           <MonthView
@@ -62,6 +73,9 @@ export function ExpensesPage() {
             onOpenExpense={url.openExpense}
             onCreate={openCreate}
           />
+        </TabsContent>
+        <TabsContent value="contas-fixas" className="pt-2">
+          <FixedBillsView creating={creatingFixedBill} onCreatingChange={setCreatingFixedBill} />
         </TabsContent>
       </Tabs>
 

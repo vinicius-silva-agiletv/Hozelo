@@ -91,7 +91,7 @@ describe('Resumo geral (US5)', () => {
     expect(totals).toContain(`Deve no total${money(3060)}`)
 
     await userEvent.click(within(origins[1]).getByRole('link', { name: 'Abrir Internet · 50%' }))
-    await waitFor(() => expect(currentLocation()).toBe('/contas-fixas?recorrencia=8'))
+    await waitFor(() => expect(currentLocation()).toBe('/despesas?aba=contas-fixas&recorrencia=8'))
   })
 })
 

@@ -28,7 +28,7 @@ async function menu(name: string, item: string) {
 
 describe('Ajustes de recorrência (US5)', () => {
   it('ajusta só o mês e mostra "ajustado (normal R$ X)"', async () => {
-    const { store } = await renderFinance('/contas-fixas', { recurrences: [bill('Luz', LUZ, 250, 15)] })
+    const { store } = await renderFinance('/despesas?aba=contas-fixas', { recurrences: [bill('Luz', LUZ, 250, 15)] })
 
     await menu('Luz', 'Ajustar este mês')
     const dialog = await screen.findByRole('dialog', { name: 'Ajustar este mês' })
@@ -44,7 +44,7 @@ describe('Ajustes de recorrência (US5)', () => {
   })
 
   it('pula o mês (fora dos totais, sem caixa) e desfaz', async () => {
-    await renderFinance('/contas-fixas', { recurrences: [bill('Academia', ACADEMIA, 99, 20), bill('Internet', INTERNET, 120, 10)] })
+    await renderFinance('/despesas?aba=contas-fixas', { recurrences: [bill('Academia', ACADEMIA, 99, 20), bill('Internet', INTERNET, 120, 10)] })
 
     await menu('Academia', 'Pular este mês')
     expect(await screen.findByText('Mês pulado.')).toBeInTheDocument()
@@ -59,7 +59,7 @@ describe('Ajustes de recorrência (US5)', () => {
   })
 
   it('muda o valor a partir de um mês, encerra e reabre pelo detalhe', async () => {
-    const { calls } = await renderFinance('/contas-fixas', { recurrences: [bill('Internet', INTERNET, 120, 10)] })
+    const { calls } = await renderFinance('/despesas?aba=contas-fixas', { recurrences: [bill('Internet', INTERNET, 120, 10)] })
 
     await userEvent.click(await screen.findByRole('button', { name: 'Abrir Internet' }))
     expect(currentLocation()).toContain('recorrencia=1')
@@ -92,7 +92,7 @@ describe('Ajustes de recorrência (US5)', () => {
   })
 
   it('edita dados (sem valor e início) e remove com confirmação', async () => {
-    const { calls } = await renderFinance(`/contas-fixas?recorrencia=1`, { recurrences: [bill('Internet', INTERNET, 120, 10)] })
+    const { calls } = await renderFinance(`/despesas?aba=contas-fixas&recorrencia=1`, { recurrences: [bill('Internet', INTERNET, 120, 10)] })
 
     const detail = await screen.findByRole('dialog', { name: 'Internet' })
     await userEvent.click(await within(detail).findByRole('button', { name: 'Editar' }))
@@ -124,7 +124,7 @@ describe('Ajustes de recorrência (US5)', () => {
   })
 
   it('recorrência inexistente no endereço: avisa e fecha', async () => {
-    await renderFinance('/contas-fixas?recorrencia=99')
+    await renderFinance('/despesas?aba=contas-fixas&recorrencia=99')
     expect(await screen.findByText('Recorrência não encontrada.')).toBeInTheDocument()
     await waitFor(() => expect(currentLocation()).not.toContain('recorrencia='))
   })

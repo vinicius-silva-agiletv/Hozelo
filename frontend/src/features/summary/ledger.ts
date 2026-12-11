@@ -11,7 +11,7 @@ export function ledgerLink(item: Pick<ResponseLedgerItem, 'source' | 'sourceId' 
     case 'Income':
       return `/receitas?receita=${item.sourceId}`
     case 'Recurrence':
-      return item.direction === 'Income' ? `/receitas?recorrencia=${item.sourceId}` : `/contas-fixas?recorrencia=${item.sourceId}`
+      return item.direction === 'Income' ? `/receitas?recorrencia=${item.sourceId}` : `/despesas?aba=contas-fixas&recorrencia=${item.sourceId}`
     case 'Reimbursement':
       return `/pessoas/${item.sourceId}?mes=${item.month}`
   }

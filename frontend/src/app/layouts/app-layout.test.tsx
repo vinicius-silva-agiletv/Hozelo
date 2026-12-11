@@ -8,14 +8,14 @@ import { currentLocation, renderApp } from '@/test/render'
 const profile = { 'GET /users': { status: 200, body: { name: 'Família Silva Souza', email: 'f@x.com' } } }
 
 describe('navegação', () => {
-  it('menu lateral com as seis áreas e destaque da atual', async () => {
+  it('menu lateral com as cinco áreas (sem Contas fixas) e destaque da atual', async () => {
     storeSession('Família')
     mockApi(profile)
     await renderApp('/receitas')
 
     const sidebar = screen.getByRole('navigation', { name: 'Menu principal' })
     const links = within(sidebar).getAllByRole('link')
-    expect(links.map((l) => l.textContent)).toEqual(['Resumo do mês', 'Despesas', 'Receitas', 'Contas fixas', 'Pessoas', 'Configurações'])
+    expect(links.map((l) => l.textContent)).toEqual(['Resumo do mês', 'Despesas', 'Receitas', 'Pessoas', 'Configurações'])
     expect(within(sidebar).getByRole('link', { name: 'Receitas' })).toHaveAttribute('aria-current', 'page')
 
     await userEvent.click(within(sidebar).getByRole('link', { name: 'Resumo do mês' }))
@@ -41,7 +41,7 @@ describe('navegação', () => {
 
     await userEvent.click(within(bottom).getByRole('button', { name: 'Mais' }))
     const sheet = await screen.findByRole('dialog', { name: 'Mais opções' })
-    expect(within(sheet).getByRole('link', { name: 'Contas fixas' })).toBeInTheDocument()
+    expect(within(sheet).queryByRole('link', { name: 'Contas fixas' })).not.toBeInTheDocument()
     expect(within(sheet).getByRole('button', { name: 'Sair' })).toBeInTheDocument()
 
     await userEvent.click(within(sheet).getByRole('link', { name: 'Configurações' }))
