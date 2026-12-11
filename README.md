@@ -53,6 +53,9 @@ certificado só é usado durante o build.
 
 - API: `ConnectionStrings:Connection` e `Settings:Jwt:SigningKey` via user-secrets; rode o perfil `http`
   ou `https` de `backend/src/Backend/Hozelo.Api`.
+- Login por código: `Settings:Email:UserName` e `Settings:Email:Password` (senha de app do Gmail) via
+  user-secrets; no Render, `Settings__Email__UserName` e `Settings__Email__Password`. Sem eles a API sobe
+  normalmente e, em Development, o código aparece no log em vez de ser enviado.
 - Frontend: `cd frontend && npm install && npm run dev` (o Vite repassa `/api` para `http://localhost:5193`).
 - Testes: `dotnet test backend/Hozelo.slnx` (precisa do Docker, por causa do Testcontainers) e
   `npm test` em `frontend/`.

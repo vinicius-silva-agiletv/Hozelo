@@ -27,6 +27,8 @@ services:
     environment:
       ConnectionStrings__Connection: Host=db;Port=5432;Database=hozelo;Username=hozelo;Password=${POSTGRES_PASSWORD};Gss Encryption Mode=Disable # sem Kerberos (não existe na imagem chiseled)
       Settings__Jwt__SigningKey: ${JWT_SIGNING_KEY:?Defina JWT_SIGNING_KEY no arquivo .env}
+      Settings__Email__UserName: ${EMAIL_USERNAME:-} # opcional: sem ele o login por código não envia e-mail
+      Settings__Email__Password: ${EMAIL_PASSWORD:-}
     depends_on:
       db:
         condition: service_healthy # a API roda as migrations ao iniciar, então espera o banco

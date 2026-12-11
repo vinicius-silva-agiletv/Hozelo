@@ -7,13 +7,16 @@ using Hozelo.Domain.Repositories.Installment;
 using Hozelo.Domain.Repositories.OpeningBalance;
 using Hozelo.Domain.Repositories.Person;
 using Hozelo.Domain.Repositories.Recurrence;
+using Hozelo.Domain.Repositories.LoginCode;
 using Hozelo.Domain.Repositories.LoginThrottle;
 using Hozelo.Domain.Repositories.User;
 using Hozelo.Domain.Security.Cryptography;
 using Hozelo.Domain.Security.Tokens;
 using Hozelo.Domain.Services.Calendar;
+using Hozelo.Domain.Services.Email;
 using Hozelo.Domain.Services.LoggedUser;
 using Hozelo.Infrastructure.Services.Calendar;
+using Hozelo.Infrastructure.Services.Email;
 using Hozelo.Infrastructure.Services.LoggedUser;
 using Hozelo.Infrastructure.DataAccess;
 using Hozelo.Infrastructure.DataAccess.Repositories;
@@ -40,6 +43,7 @@ public static class DependencyInjectionExtension
         AddRepositories(services);
         AddSecurity(services, configuration);
         AddCalendar(services, configuration);
+        AddEmail(services, configuration);
     }
 
     public static string ConnectionString(this IConfiguration configuration)
@@ -75,6 +79,7 @@ public static class DependencyInjectionExtension
         services.AddScoped<IUserWriteOnlyRepository>(sp => sp.GetRequiredService<UserRepository>());
 
         services.AddScoped<ILoginThrottleRepository, LoginThrottleRepository>();
+        services.AddScoped<ILoginCodeRepository, LoginCodeRepository>();
 
         services.AddScoped<CategoryRepository>();
         services.AddScoped<ICategoryReadOnlyRepository>(sp => sp.GetRequiredService<CategoryRepository>());
@@ -114,6 +119,22 @@ public static class DependencyInjectionExtension
 
         services.AddSingleton(settings);
         services.AddSingleton<ICalendar, Calendar>();
+    }
+
+    private static void AddEmail(IServiceCollection services, IConfiguration configuration)
+    {
+        var settings = configuration.GetSection(EmailSettings.Section).Get<EmailSettings>() ?? new EmailSettings();
+
+        services.AddSingleton(settings);
+
+        if (settings.IsConfigured)
+            services.AddSingleton<IEmailSender, SmtpEmailSender>();
+        else
+            services.AddSingleton<IEmailSender, UnconfiguredEmailSender>();
+
+        services.AddSingleton<ChannelEmailQueue>();
+        services.AddSingleton<IEmailQueue>(sp => sp.GetRequiredService<ChannelEmailQueue>());
+        services.AddHostedService<EmailDispatcher>();
     }
 
     private static void AddSecurity(IServiceCollection services, IConfiguration configuration)

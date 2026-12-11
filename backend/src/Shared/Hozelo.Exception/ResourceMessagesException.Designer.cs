@@ -187,4 +187,8 @@ public static class ResourceMessagesException
     public static string CHARGE_NOT_FOUND => ResourceManager.GetString("CHARGE_NOT_FOUND", Culture)!;
 
     public static string PAYMENT_NOT_FOUND => ResourceManager.GetString("PAYMENT_NOT_FOUND", Culture)!;
+
+    public static string LOGIN_CODE_INVALID => ResourceManager.GetString("LOGIN_CODE_INVALID", Culture)!;
+
+    public static string LOGIN_CODE_FORMAT => ResourceManager.GetString("LOGIN_CODE_FORMAT", Culture)!;
 }

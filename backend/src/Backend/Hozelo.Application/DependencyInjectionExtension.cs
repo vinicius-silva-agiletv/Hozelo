@@ -30,6 +30,8 @@ using Hozelo.Application.UseCases.Recurrence.Period;
 using Hozelo.Application.UseCases.Recurrence.Register;
 using Hozelo.Application.UseCases.Recurrence.Update;
 using Hozelo.Application.UseCases.Login.DoLogin;
+using Hozelo.Application.UseCases.Login.DoLoginWithCode;
+using Hozelo.Application.UseCases.Login.RequestCode;
 using Hozelo.Application.UseCases.User.Profile;
 using Hozelo.Application.UseCases.User.Register;
 using Microsoft.Extensions.Configuration;
@@ -51,12 +53,19 @@ public static class DependencyInjectionExtension
             ?? new LoginLockoutSettings();
 
         services.AddSingleton(lockout);
+
+        var loginCode = configuration.GetSection(LoginCodeSettings.Section).Get<LoginCodeSettings>()
+            ?? new LoginCodeSettings();
+
+        services.AddSingleton(loginCode);
     }
 
     private static void AddUseCases(IServiceCollection services)
     {
         services.AddScoped<IRegisterUserUseCase, RegisterUserUseCase>();
         services.AddScoped<IDoLoginUseCase, DoLoginUseCase>();
+        services.AddScoped<IRequestLoginCodeUseCase, RequestLoginCodeUseCase>();
+        services.AddScoped<IDoLoginWithCodeUseCase, DoLoginWithCodeUseCase>();
         services.AddScoped<IGetUserProfileUseCase, GetUserProfileUseCase>();
 
         services.AddScoped<IRegisterCategoryUseCase, RegisterCategoryUseCase>();

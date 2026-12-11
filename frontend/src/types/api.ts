@@ -5,6 +5,15 @@ export interface RequestLogin {
   password: string
 }
 
+export interface RequestLoginCode {
+  email: string
+}
+
+export interface RequestLoginWithCode {
+  email: string
+  code: string
+}
+
 export interface RequestRegisterUser {
   name: string
   email: string
