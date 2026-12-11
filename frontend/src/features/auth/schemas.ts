@@ -20,5 +20,15 @@ export const registerSchema = z.object({
   password: z.string().min(1, 'Informe a senha.').min(8, 'A senha deve ter no mínimo 8 caracteres.'),
 })
 
+export const codeRequestSchema = z.object({ email })
+
+export const codeLoginSchema = z.object({
+  // O campo já descarta o que não é número (inclusive espaços colados junto do código).
+  code: z.string().refine((value) => /^\d{6}$/.test(value), 'O código tem 6 números.'),
+  keepSignedIn: z.boolean(),
+})
+
 export type LoginForm = z.infer<typeof loginSchema>
 export type RegisterForm = z.infer<typeof registerSchema>
+export type CodeRequestForm = z.infer<typeof codeRequestSchema>
+export type CodeLoginValues = z.infer<typeof codeLoginSchema>

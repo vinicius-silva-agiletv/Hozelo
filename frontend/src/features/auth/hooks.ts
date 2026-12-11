@@ -12,6 +12,14 @@ export function useLogin() {
   return useMutation({ mutationFn: authApi.login })
 }
 
+export function useRequestLoginCode() {
+  return useMutation({ mutationFn: authApi.requestLoginCode })
+}
+
+export function useLoginWithCode() {
+  return useMutation({ mutationFn: authApi.loginWithCode })
+}
+
 export function useRegister() {
   return useMutation({ mutationFn: authApi.register })
 }

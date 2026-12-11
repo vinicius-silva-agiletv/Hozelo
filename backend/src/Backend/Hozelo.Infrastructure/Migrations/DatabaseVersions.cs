@@ -17,4 +17,5 @@ public static class DatabaseVersions
     public const long CreateTablesPersonPayments = 13;
     public const long AllowMultipleAccounts = 14;
     public const long AddExpenseType = 15;
+    public const long CreateTableLoginCodes = 16;
 }

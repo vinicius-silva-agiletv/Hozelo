@@ -270,4 +270,10 @@
   <data name="PAYMENT_NOT_FOUND" xml:space="preserve">
     <value>Pagamento não encontrado.</value>
   </data>
+  <data name="LOGIN_CODE_INVALID" xml:space="preserve">
+    <value>Código inválido ou expirado. Peça um novo código.</value>
+  </data>
+  <data name="LOGIN_CODE_FORMAT" xml:space="preserve">
+    <value>O código tem 6 números.</value>
+  </data>
 </root>

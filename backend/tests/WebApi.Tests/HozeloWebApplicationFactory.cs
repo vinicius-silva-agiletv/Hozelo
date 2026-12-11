@@ -1,4 +1,6 @@
-﻿using Microsoft.AspNetCore.Hosting;
+﻿using CommonTestUtilities.Services;
+using Hozelo.Domain.Services.Email;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
@@ -22,6 +24,9 @@ public class HozeloWebApplicationFactory : WebApplicationFactory<Program>, IAsyn
 
     public FakeTimeProvider TimeProvider { get; } = new(DateTimeOffset.UtcNow);
 
+    /// <summary>Captura os e-mails em vez de enviá-los (o teste lê o código enviado).</summary>
+    public FakeEmailQueue EmailQueue { get; } = new();
+
     public async Task InitializeAsync()
     {
         await _container.StartAsync();
@@ -43,6 +48,9 @@ public class HozeloWebApplicationFactory : WebApplicationFactory<Program>, IAsyn
         {
             services.RemoveAll<TimeProvider>();
             services.AddSingleton<TimeProvider>(TimeProvider);
+
+            services.RemoveAll<IEmailQueue>();
+            services.AddSingleton<IEmailQueue>(EmailQueue);
         });
     }
 
@@ -50,6 +58,7 @@ public class HozeloWebApplicationFactory : WebApplicationFactory<Program>, IAsyn
     public async Task ResetDatabaseAsync()
     {
         _ = Server; // garante que a API subiu e as migrations rodaram
+        EmailQueue.Clear();
 
         await using var connection = new NpgsqlConnection(_connectionString);
         await connection.OpenAsync();

@@ -9,9 +9,11 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { errorMessages } from '@/lib/api'
 import { useDocumentTitle } from '@/lib/use-document-title'
 
+import { CodeLoginForm } from '../components/code-login-form'
 import { useLogin } from '../hooks'
 import { loginSchema, type LoginForm } from '../schemas'
 import { useSession } from '../use-session'
@@ -53,58 +55,71 @@ export function LoginPage() {
         </Alert>
       )}
 
-      <form onSubmit={onSubmit} noValidate className="space-y-6">
-        <FieldGroup>
-          <Field data-invalid={!!form.formState.errors.email}>
-            <FieldLabel htmlFor="email">E-mail</FieldLabel>
-            <Input
-              id="email"
-              type="email"
-              autoComplete="email"
-              inputMode="email"
-              aria-invalid={!!form.formState.errors.email}
-              {...form.register('email')}
-            />
-            <FieldError errors={[form.formState.errors.email]} />
-          </Field>
+      <Tabs defaultValue="senha" className="gap-6">
+        <TabsList className="w-full">
+          <TabsTrigger value="senha">Com senha</TabsTrigger>
+          <TabsTrigger value="codigo">Código por e-mail</TabsTrigger>
+        </TabsList>
 
-          <Field data-invalid={!!form.formState.errors.password}>
-            <FieldLabel htmlFor="password">Senha</FieldLabel>
-            <Input
-              id="password"
-              type="password"
-              autoComplete="current-password"
-              aria-invalid={!!form.formState.errors.password}
-              {...form.register('password')}
-            />
-            <FieldError errors={[form.formState.errors.password]} />
-          </Field>
-
-          <Controller
-            control={form.control}
-            name="keepSignedIn"
-            render={({ field }) => (
-              <Field orientation="horizontal">
-                <Checkbox
-                  id="keepSignedIn"
-                  checked={field.value}
-                  onCheckedChange={(checked) => field.onChange(checked === true)}
+        <TabsContent value="senha">
+          <form onSubmit={onSubmit} noValidate className="space-y-6">
+            <FieldGroup>
+              <Field data-invalid={!!form.formState.errors.email}>
+                <FieldLabel htmlFor="email">E-mail</FieldLabel>
+                <Input
+                  id="email"
+                  type="email"
+                  autoComplete="email"
+                  inputMode="email"
+                  aria-invalid={!!form.formState.errors.email}
+                  {...form.register('email')}
                 />
-                <FieldLabel htmlFor="keepSignedIn" className="font-normal">
-                  Manter conectado
-                </FieldLabel>
+                <FieldError errors={[form.formState.errors.email]} />
               </Field>
-            )}
-          />
-        </FieldGroup>
 
-        {login.isError && <ApiErrorAlert messages={errorMessages(login.error)} />}
+              <Field data-invalid={!!form.formState.errors.password}>
+                <FieldLabel htmlFor="password">Senha</FieldLabel>
+                <Input
+                  id="password"
+                  type="password"
+                  autoComplete="current-password"
+                  aria-invalid={!!form.formState.errors.password}
+                  {...form.register('password')}
+                />
+                <FieldError errors={[form.formState.errors.password]} />
+              </Field>
 
-        <Button type="submit" className="w-full" size="lg" disabled={login.isPending}>
-          {login.isPending && <Loader2 className="animate-spin" aria-hidden />}
-          {login.isPending ? 'Entrando...' : 'Entrar'}
-        </Button>
-      </form>
+              <Controller
+                control={form.control}
+                name="keepSignedIn"
+                render={({ field }) => (
+                  <Field orientation="horizontal">
+                    <Checkbox
+                      id="keepSignedIn"
+                      checked={field.value}
+                      onCheckedChange={(checked) => field.onChange(checked === true)}
+                    />
+                    <FieldLabel htmlFor="keepSignedIn" className="font-normal">
+                      Manter conectado
+                    </FieldLabel>
+                  </Field>
+                )}
+              />
+            </FieldGroup>
+
+            {login.isError && <ApiErrorAlert messages={errorMessages(login.error)} />}
+
+            <Button type="submit" className="w-full" size="lg" disabled={login.isPending}>
+              {login.isPending && <Loader2 className="animate-spin" aria-hidden />}
+              {login.isPending ? 'Entrando...' : 'Entrar'}
+            </Button>
+          </form>
+        </TabsContent>
+
+        <TabsContent value="codigo">
+          <CodeLoginForm />
+        </TabsContent>
+      </Tabs>
 
       <p className="text-center text-sm text-muted-foreground">
         Primeiro acesso?{' '}
