@@ -53,8 +53,10 @@ certificado só é usado durante o build.
 
 - API: `ConnectionStrings:Connection` e `Settings:Jwt:SigningKey` via user-secrets; rode o perfil `http`
   ou `https` de `backend/src/Backend/Hozelo.Api`.
-- Login por código: `Settings:Email:UserName` e `Settings:Email:Password` (senha de app do Gmail) via
-  user-secrets; no Render, `Settings__Email__UserName` e `Settings__Email__Password`. Sem eles a API sobe
+- Login por código: localmente, `Settings:Email:UserName` e `Settings:Email:Password` (senha de app do
+  Gmail) via user-secrets. No Render, que bloqueia SMTP no plano gratuito, o envio é pelo script do
+  Gmail: `Settings__Email__AppsScriptUrl` e `Settings__Email__AppsScriptSecret` (ver
+  [backend/scripts/gmail-relay](backend/scripts/gmail-relay/README.md)). Sem nenhum deles a API sobe
   normalmente e, em Development, o código aparece no log em vez de ser enviado.
 - Frontend: `cd frontend && npm install && npm run dev` (o Vite repassa `/api` para `http://localhost:5193`).
 - Testes: `dotnet test backend/Hozelo.slnx` (precisa do Docker, por causa do Testcontainers) e

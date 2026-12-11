@@ -89,3 +89,15 @@
   `one-time-code` permite o preenchimento automático no celular.
 - **Alternatives considered**: link "Entrar com código" levando a outra rota (mais navegação e
   estado de URL sem ganho); componente `input-otp` (dependência nova).
+
+## 9. Envio em produção: script do Gmail (adendo pós-deploy)
+
+- **Problema**: em produção o envio deu `TimeoutException` ao conectar em `smtp.gmail.com:587`. Desde
+  setembro de 2025 o Render bloqueia, no plano gratuito, a saída para as portas de SMTP (25, 465, 587).
+- **Decision**: manter o SMTP para uso local e, em produção, enviar por um **Google Apps Script**
+  publicado como app da web na conta Gmail do Hozelo (`backend/scripts/gmail-relay`). A API chama o
+  script por HTTPS (porta 443) com um segredo compartilhado; o script envia com `MailApp`.
+- **Rationale**: grátis, sem cadastro em outro serviço, e o e-mail continua saindo da conta Gmail do
+  Hozelo (boa entrega). Limite de ~100 e-mails por dia em contas pessoais, muito acima do uso.
+- **Alternatives considered**: Brevo (API HTTP, mais um cadastro e pior entrega sem domínio próprio);
+  API do Gmail com OAuth (configuração bem mais trabalhosa); plano pago do Render (~US$ 7/mês).
