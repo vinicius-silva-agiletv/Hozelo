@@ -28,23 +28,21 @@ const seed = [
 const cards = () => within(screen.getByRole('list', { name: 'Despesas' })).getAllByRole('button', { name: /^Abrir/ })
 
 describe('Aba Todas (US4)', () => {
-  it('lista pelo próximo vencimento, quitadas por último, com totais e filtros no endereço', async () => {
+  it('lista as despesas com valor, parcelas e período, sem situação de pago', async () => {
     await renderExpenses('/despesas?aba=todas', { expenses: seed })
 
     await screen.findByRole('list', { name: 'Despesas' })
     expect(cards().map((card) => card.getAttribute('aria-label'))).toEqual(['Abrir Carro', 'Abrir Geladeira', 'Abrir Aluguel'])
-    expect(cards()[2]).toHaveTextContent('Quitada')
-    expect(cards()[0]).toHaveTextContent('16/48 pagas')
-    expect(cards()[0].textContent!.replace(/\s/g, ' ')).toContain(`Restante ${money(32000)}`)
+    const carro = cards()[0].textContent!.replace(/\s/g, ' ')
+    expect(carro).toContain(money(48000))
+    expect(carro).toContain(`48x de ${money(1000)}`)
+    expect(cards()[2]).toHaveTextContent('À vista')
+    expect(cards()[2]).not.toHaveTextContent('Quitada')
+    expect(screen.queryByLabelText('Situação')).not.toBeInTheDocument()
     const totals = screen.getByLabelText('Totais das despesas').textContent!.replace(/\s/g, ' ')
-    expect(totals).toContain(`Pago${money(17200)}`)
-    expect(totals).toContain(`Restante${money(35500)}`)
+    expect(totals).toContain(`Total${money(52700)}`)
+    expect(totals).not.toContain('Pago')
 
-    await userEvent.selectOptions(screen.getByLabelText('Situação'), 'Quitadas')
-    expect(currentLocation()).toContain('situacao=quitadas')
-    await waitFor(() => expect(cards()).toHaveLength(1))
-
-    await userEvent.selectOptions(screen.getByLabelText('Situação'), 'Todas')
     await userEvent.selectOptions(screen.getByLabelText('Categoria'), 'Casa')
     await waitFor(() => expect(cards().map((card) => card.getAttribute('aria-label'))).toEqual(['Abrir Geladeira']))
   })
@@ -61,9 +59,8 @@ describe('Detalhe, editar e remover (US4)', () => {
     expect(within(dialog).getByText('Loja do centro')).toBeInTheDocument()
     expect(within(within(dialog).getByRole('list', { name: 'Parcelas' })).getAllByRole('listitem')).toHaveLength(10)
 
-    await userEvent.click(within(dialog).getByRole('checkbox', { name: 'Em aberto: Geladeira, parcela 2 de 10' }))
-    expect(await screen.findByText('Parcela marcada como paga.')).toBeInTheDocument()
-    await waitFor(() => expect(within(dialog).getByText('1/10 pagas')).toBeInTheDocument())
+    expect(within(dialog).queryByRole('checkbox')).not.toBeInTheDocument()
+    expect(within(dialog).queryByText(/pagas/)).not.toBeInTheDocument()
 
     await userEvent.keyboard('{Escape}')
     await waitFor(() => expect(currentLocation()).not.toContain('despesa='))

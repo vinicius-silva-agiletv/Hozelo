@@ -29,17 +29,17 @@ function setup(path: string) {
 describe('useExpensesUrl', () => {
   it('padrões: aba Mês, mês atual, sem filtros', () => {
     const { result } = setup('/despesas')
-    expect(result.current).toMatchObject({ tab: 'mes', month: currentMonth(), categoryId: null, status: null, expenseId: null })
+    expect(result.current).toMatchObject({ tab: 'mes', month: currentMonth(), categoryId: null, expenseType: null, expenseId: null })
   })
 
-  it('lê aba, mês, categoria, situação e despesa do endereço', () => {
-    const { result } = setup('/despesas?aba=todas&mes=2026-12&categoria=4&situacao=quitadas&despesa=17')
-    expect(result.current).toMatchObject({ tab: 'todas', month: '2026-12', categoryId: 4, status: 'Paid', expenseId: 17 })
+  it('lê aba, mês, categoria, tipo e despesa do endereço', () => {
+    const { result } = setup('/despesas?aba=todas&mes=2026-12&categoria=4&tipo=7&despesa=17')
+    expect(result.current).toMatchObject({ tab: 'todas', month: '2026-12', categoryId: 4, expenseType: 7, expenseId: 17 })
   })
 
   it('valores inválidos voltam aos padrões', () => {
     const { result } = setup('/despesas?aba=x&mes=2101-01&categoria=abc&situacao=talvez&despesa=-1')
-    expect(result.current).toMatchObject({ tab: 'mes', month: currentMonth(), categoryId: null, status: null, expenseId: null })
+    expect(result.current).toMatchObject({ tab: 'mes', month: currentMonth(), categoryId: null, expenseType: null, expenseId: null })
     expect(setup('/despesas?mes=2026-13').result.current.month).toBe(currentMonth())
   })
 
@@ -48,12 +48,12 @@ describe('useExpensesUrl', () => {
     act(() => result.current.setMonth('2027-01'))
     act(() => result.current.setCategoryId(3))
     act(() => result.current.setTab('todas'))
-    act(() => result.current.setStatus('Open'))
-    expect(location()).toBe('/despesas?mes=2027-01&categoria=3&aba=todas&situacao=abertas')
+    act(() => result.current.setExpenseType('none'))
+    expect(location()).toBe('/despesas?mes=2027-01&categoria=3&aba=todas&tipo=sem')
 
     act(() => result.current.setCategoryId(null))
     act(() => result.current.setMonth(currentMonth()))
-    expect(location()).toBe('/despesas?aba=todas&situacao=abertas')
+    expect(location()).toBe('/despesas?aba=todas&tipo=sem')
   })
 
   it('abrir o detalhe entra no histórico e fechar volta', () => {

@@ -21,19 +21,15 @@ describe('derivações do resumo (data-model.md)', () => {
     expect(ledgerShownAmount({ amount: 100, isSettled: true, settledAmount: 100 })).toEqual({ value: formatCurrency(100), of: null })
   })
 
-  it('destaque com acumulado: projeção ou realizado', () => {
+  it('destaque com acumulado', () => {
     const summary = { accumulated: { previousBalance: 1000, endBalance: 3380 }, forecast: { incomes: 0, expenses: 0, balance: 2380 }, openingBalanceMissing: false }
-    expect(heroOf(summary, '2026-11', null, '2026-11')).toEqual({
+    expect(heroOf(summary, '2026-11', null)).toEqual({
       kind: 'accumulated',
       value: 3380,
       previous: 1000,
       previousMonth: '2026-10',
       monthBalance: 2380,
-      pendingNet: null,
-      projection: true,
     })
-    expect(heroOf({ ...summary, pending: { toReceive: 500, toPay: 120, items: [] } }, '2026-11', null, '2026-11')).toMatchObject({ pendingNet: 380 })
-    expect(heroOf(summary, '2026-10', null, '2026-11')).toMatchObject({ projection: false })
   })
 
   it('destaque sem acumulado: saldo previsto com o motivo', () => {

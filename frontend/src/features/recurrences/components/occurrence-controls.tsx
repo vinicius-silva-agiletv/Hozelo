@@ -1,49 +1,28 @@
-import { CalendarCheck, CircleDollarSign, EllipsisVertical, PencilLine, SkipForward, Undo2 } from 'lucide-react'
+import { EllipsisVertical, PencilLine, SkipForward, Undo2 } from 'lucide-react'
 import { toast } from 'sonner'
 
-import { PaymentToggle } from '@/components/shared/payment-toggle'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { errorMessages } from '@/lib/api'
 import { formatMonth } from '@/lib/month'
-import type { EntryKind } from '@/types/api'
 
 import { useRecurrenceAction } from '../hooks'
 import type { Occurrence } from '../occurrence'
-import { kindWords } from '../words'
 import type { ValueDialogTarget } from './settle-dialogs'
 
 interface OccurrenceProps {
   recurrenceId: number
-  kind: EntryKind
   name: string
   month: string
   occurrence: Occurrence
 }
 
-/** Caixa de pago/recebido da ocorrência do mês (FR-003, FR-007); pulada não tem caixa. */
-export function OccurrenceToggle({ recurrenceId, kind, name, month, occurrence }: OccurrenceProps) {
-  const action = useRecurrenceAction(recurrenceId)
-  const words = kindWords[kind]
-  if (occurrence.status === 'skipped') return <span className="size-5 shrink-0" aria-hidden />
-  return (
-    <PaymentToggle
-      isPaid={occurrence.status === 'settled'}
-      label={`${name}, ${formatMonth(month)}`}
-      states={{ on: words.done, off: words.open }}
-      messages={{ paid: words.settledMsg, unpaid: words.undoneMsg }}
-      onToggle={(paid) => action.mutateAsync(paid ? { type: 'settle', month } : { type: 'undoSettlement', month })}
-    />
-  )
-}
-
 /**
- * Menu da ocorrência (FR-003, FR-007, FR-009): com outro valor, em outra data, ajustar e pular
- * (em aberto) e desfazer ajuste (ajustada ou pulada). Sem ações possíveis, não aparece.
+ * Menu da ocorrência (FR-009): ajustar e pular (em aberto) e desfazer ajuste (ajustada ou pulada).
+ * Sem ações possíveis, não aparece. Não há marcação de pago/recebido.
  */
-export function OccurrenceMenu({ recurrenceId, kind, name, month, occurrence, onOpenDialog }: OccurrenceProps & { onOpenDialog: (target: ValueDialogTarget) => void }) {
+export function OccurrenceMenu({ recurrenceId, name, month, occurrence, onOpenDialog }: OccurrenceProps & { onOpenDialog: (target: ValueDialogTarget) => void }) {
   const action = useRecurrenceAction(recurrenceId)
-  const words = kindWords[kind]
   const isOpen = occurrence.status === 'open'
   const canUndo = occurrence.status === 'skipped' || occurrence.adjusted
   if (!isOpen && !canUndo) return <span className="size-9 shrink-0" aria-hidden />
@@ -65,37 +44,6 @@ export function OccurrenceMenu({ recurrenceId, kind, name, month, occurrence, on
       <DropdownMenuContent align="end">
         {isOpen && (
           <>
-            <DropdownMenuItem
-              onSelect={() =>
-                onOpenDialog({
-                  title: `${words.act} com outro valor`,
-                  description,
-                  amount: { label: 'Valor', initial: occurrence.amount },
-                  dateLabel: words.dateLabel,
-                  confirmLabel: words.act,
-                  successMessage: words.settledMsg,
-                  onConfirm: ({ amount, date }) => action.mutateAsync({ type: 'settleWithAmount', month, amount: amount!, settledOn: date }),
-                })
-              }
-            >
-              <CircleDollarSign aria-hidden />
-              {`${words.act} com outro valor`}
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onSelect={() =>
-                onOpenDialog({
-                  title: `${words.act} em outra data`,
-                  description,
-                  dateLabel: words.dateLabel,
-                  confirmLabel: words.act,
-                  successMessage: words.settledMsg,
-                  onConfirm: ({ date }) => action.mutateAsync({ type: 'settle', month, settledOn: date }),
-                })
-              }
-            >
-              <CalendarCheck aria-hidden />
-              {`${words.act} em outra data`}
-            </DropdownMenuItem>
             <DropdownMenuItem
               onSelect={() =>
                 onOpenDialog({

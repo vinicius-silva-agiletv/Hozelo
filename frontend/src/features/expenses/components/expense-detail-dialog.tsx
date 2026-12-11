@@ -9,7 +9,6 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ApiError, errorMessages } from '@/lib/api'
 import { formatCurrency, formatDate } from '@/lib/format'
-import { cn } from '@/lib/utils'
 import type { ResponseExpense } from '@/types/api'
 
 import { useExpense } from '../hooks'
@@ -17,7 +16,7 @@ import { personText } from '../labels'
 import { AmortizeDialog } from './amortize-dialog'
 import { DeleteExpenseDialog } from './delete-expense-dialog'
 import { ExpenseFormDialog } from './expense-form-dialog'
-import { PaymentToggle } from './payment-toggle'
+import { UndoAmortizationButton } from './undo-amortization-button'
 
 /** Detalhe da despesa (US4, FR-006), aberto por `?despesa=id`. */
 export function ExpenseDetailDialog({ expenseId, onClose }: { expenseId: number | null; onClose: () => void }) {
@@ -71,21 +70,23 @@ function ExpenseDetail({ expense, onDeleted }: { expense: ResponseExpense; onDel
           <dd className="font-medium tabular-nums">{formatCurrency(expense.totalAmount)}</dd>
         </div>
         <div>
-          <dt className="text-muted-foreground">Pago</dt>
-          <dd className="font-medium tabular-nums">{formatCurrency(expense.paidAmount)}</dd>
+          <dt className="text-muted-foreground">Parcela</dt>
+          <dd className="font-medium tabular-nums">{formatCurrency(expense.installmentAmount)}</dd>
         </div>
         <div>
-          <dt className="text-muted-foreground">Restante</dt>
-          <dd className="font-medium tabular-nums">{formatCurrency(expense.remainingAmount)}</dd>
+          <dt className="text-muted-foreground">Período</dt>
+          <dd className="font-medium tabular-nums">
+            {expense.installmentsCount > 1
+              ? `${formatDate(expense.firstDueDate)} a ${formatDate(expense.lastDueDate)}`
+              : formatDate(expense.firstDueDate)}
+          </dd>
         </div>
-        <div>
-          <dt className="text-muted-foreground">Desconto obtido</dt>
-          <dd className="font-medium tabular-nums">{formatCurrency(expense.discountAmount)}</dd>
-        </div>
-        <div>
-          <dt className="text-muted-foreground">Situação</dt>
-          <dd className="font-medium">{expense.status === 'Paid' ? 'Quitada' : `${expense.paidInstallments}/${expense.installmentsCount} pagas`}</dd>
-        </div>
+        {expense.discountAmount > 0 && (
+          <div>
+            <dt className="text-muted-foreground">Desconto obtido</dt>
+            <dd className="font-medium tabular-nums">{formatCurrency(expense.discountAmount)}</dd>
+          </div>
+        )}
         {person && (
           <div>
             <dt className="text-muted-foreground">Dividida com</dt>
@@ -118,30 +119,22 @@ function ExpenseDetail({ expense, onDeleted }: { expense: ResponseExpense; onDel
       <ul aria-label="Parcelas" className="max-h-[45dvh] divide-y overflow-y-auto rounded-xl border">
         {expense.installments.map((installment) => (
           <li key={installment.number} className="flex items-center gap-3 px-3 py-2 text-sm">
-            <PaymentToggle
-              expenseId={expense.id}
-              number={installment.number}
-              isPaid={installment.isPaid}
-              prepaid={installment.prepaid}
-              label={`${expense.name}, parcela ${installment.number} de ${expense.installmentsCount}`}
-            />
             <span className="w-10 shrink-0 text-muted-foreground tabular-nums">{`${installment.number}/${expense.installmentsCount}`}</span>
             <span className="min-w-0 flex-1">
               <span className="block tabular-nums">{formatDate(installment.dueDate)}</span>
-              {installment.isPaid && installment.paidOn && (
-                <span className="block text-xs text-muted-foreground">
-                  {`Paga em ${formatDate(installment.paidOn)}${
-                    installment.paidAmount !== null && installment.paidAmount !== installment.amount
-                      ? ` · ${formatCurrency(installment.paidAmount)}`
-                      : ''
-                  }`}
-                </span>
+              {installment.prepaid && installment.paidAmount !== null && installment.paidAmount !== installment.amount && (
+                <span className="block text-xs text-muted-foreground">{`Amortizada por ${formatCurrency(installment.paidAmount)}`}</span>
               )}
             </span>
             {installment.prepaid && <Badge variant="outline">amortizada</Badge>}
-            <span className={cn('shrink-0 font-medium tabular-nums', installment.isPaid && 'text-muted-foreground')}>
-              {formatCurrency(installment.amount)}
-            </span>
+            <span className="shrink-0 font-medium tabular-nums">{formatCurrency(installment.amount)}</span>
+            {installment.prepaid && (
+              <UndoAmortizationButton
+                expenseId={expense.id}
+                number={installment.number}
+                label={`${expense.name}, parcela ${installment.number} de ${expense.installmentsCount}`}
+              />
+            )}
           </li>
         ))}
       </ul>

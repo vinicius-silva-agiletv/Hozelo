@@ -5,7 +5,7 @@ import { EmptyState } from '@/components/shared/empty-state'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { OccurrenceMenu, OccurrenceToggle } from '@/features/recurrences/components/occurrence-controls'
+import { OccurrenceMenu } from '@/features/recurrences/components/occurrence-controls'
 import type { ValueDialogTarget } from '@/features/recurrences/components/settle-dialogs'
 import { useRecurrenceDetails, useRecurrences } from '@/features/recurrences/hooks'
 import { fixedBillTotals, isActiveIn, occurrenceOf, type Occurrence } from '@/features/recurrences/occurrence'
@@ -26,8 +26,8 @@ interface FixedBillMonthListProps {
 }
 
 /**
- * Contas fixas do mês (US4, FR-006): recorrências de despesa ativas no mês, com o valor e a situação
- * do mês (resumo da API) e as marcas de pulada/ajustada (detalhe de cada recorrência; research.md §2).
+ * Contas fixas do mês (US4, FR-006): recorrências de despesa ativas no mês, com o valor do mês
+ * (resumo da API) e as marcas de pulada/ajustada (detalhe de cada recorrência; research.md §2).
  */
 export function FixedBillMonthList({ month, onOpenRecurrence, onOpenDialog, onCreate }: FixedBillMonthListProps) {
   const recurrences = useRecurrences('Expense')
@@ -69,17 +69,11 @@ export function FixedBillMonthList({ month, onOpenRecurrence, onOpenDialog, onCr
 
   return (
     <div className="space-y-4">
-      <dl className="grid grid-cols-3 gap-2" aria-label="Totais do mês">
-        {[
-          ['Previsto', totals.forecast],
-          ['Pago', totals.paid],
-          ['A pagar', totals.open],
-        ].map(([label, value]) => (
-          <div key={label} className="rounded-xl border px-2 py-2 sm:px-3">
-            <dt className="text-xs text-muted-foreground">{label}</dt>
-            <dd className="font-heading text-sm font-semibold tabular-nums break-words sm:text-lg">{formatCurrency(value as number)}</dd>
-          </div>
-        ))}
+      <dl aria-label="Totais do mês">
+        <div className="rounded-xl border px-3 py-2">
+          <dt className="text-xs text-muted-foreground">Total do mês</dt>
+          <dd className="font-heading text-lg font-semibold tabular-nums">{formatCurrency(totals.forecast)}</dd>
+        </div>
       </dl>
 
       {rows.length === 0 ? (
@@ -93,7 +87,6 @@ export function FixedBillMonthList({ month, onOpenRecurrence, onOpenDialog, onCr
         <ul aria-label={`Contas fixas de ${formatMonth(month)}`} className="divide-y rounded-xl border">
           {rows.map(({ recurrence, occurrence }) => (
             <li key={recurrence.id} className="flex items-center gap-3 py-2 pr-1 pl-3">
-              <OccurrenceToggle recurrenceId={recurrence.id} kind="Expense" name={recurrence.name} month={month} occurrence={occurrence} />
               <button
                 type="button"
                 onClick={() => onOpenRecurrence(recurrence.id)}
@@ -102,7 +95,7 @@ export function FixedBillMonthList({ month, onOpenRecurrence, onOpenDialog, onCr
               >
                 <span className="w-12 shrink-0 text-sm text-muted-foreground">{`dia ${recurrence.dayOfMonth}`}</span>
                 <span className="min-w-0 flex-1">
-                  <span className={cn('block truncate font-medium', occurrence.status !== 'open' && 'text-muted-foreground')}>{recurrence.name}</span>
+                  <span className={cn('block truncate font-medium', occurrence.status === 'skipped' && 'text-muted-foreground')}>{recurrence.name}</span>
                   <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
                     <span>{recurrence.category.name}</span>
                     {occurrence.status === 'skipped' && <Badge variant="outline">pulada</Badge>}
@@ -110,13 +103,12 @@ export function FixedBillMonthList({ month, onOpenRecurrence, onOpenDialog, onCr
                     {recurrence.person && <span>{`${recurrence.person.name} · ${recurrence.personPercent ?? 100}%`}</span>}
                   </span>
                 </span>
-                <span className={cn('shrink-0 font-medium tabular-nums', occurrence.status !== 'open' && 'text-muted-foreground', occurrence.status === 'skipped' && 'line-through')}>
+                <span className={cn('shrink-0 font-medium tabular-nums', occurrence.status === 'skipped' && 'text-muted-foreground line-through')}>
                   {formatCurrency(occurrence.status === 'settled' ? (occurrence.settledAmount ?? occurrence.amount) : occurrence.amount)}
                 </span>
               </button>
               <OccurrenceMenu
                 recurrenceId={recurrence.id}
-                kind="Expense"
                 name={recurrence.name}
                 month={month}
                 occurrence={occurrence}

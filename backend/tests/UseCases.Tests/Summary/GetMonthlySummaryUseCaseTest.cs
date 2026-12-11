@@ -60,7 +60,7 @@ public class GetMonthlySummaryUseCaseTest
     }
 
     [Fact]
-    public async Task With_Opening_Balance_Has_Accumulated_And_Pending_In_Current_Month()
+    public async Task With_Opening_Balance_Accumulated_Counts_Every_Month_Forecast()
     {
         _opening.Setup(r => r.Get(It.IsAny<long>())).ReturnsAsync(new OpeningBalance { Amount = 3200m, ReferenceDate = new DateOnly(2026, 10, 1) });
         _recurrences.Setup(r => r.GetAll(It.IsAny<long>(), null, null)).ReturnsAsync([RecurringEntryBuilder.Build(startMonth: new DateOnly(2026, 10, 1))]);
@@ -69,7 +69,8 @@ public class GetMonthlySummaryUseCaseTest
         var next = await UseCase().Execute(2026, 12, null);
 
         current.Pending!.ToReceive.ShouldBe(6000m);
-        current.Accumulated!.PreviousBalance.ShouldBe(3200m);
+        // Outubro (não marcado como recebido) já entra no "veio de" pelo previsto.
+        current.Accumulated!.PreviousBalance.ShouldBe(3200m + 6000m);
         current.Accumulated.EndBalance.ShouldBe(3200m + 6000m + 6000m);
         next.Pending.ShouldBeNull();
         next.Accumulated!.PreviousBalance.ShouldBe(current.Accumulated.EndBalance);

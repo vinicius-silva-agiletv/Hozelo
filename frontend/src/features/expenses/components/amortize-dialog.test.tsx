@@ -52,7 +52,15 @@ describe('Amortizar (US5)', () => {
 
     const detail = screen.getByRole('dialog', { name: 'Carro' })
     await waitFor(() => expect(within(detail).getAllByText('amortizada')).toHaveLength(6))
-    expect(within(detail).getByText('22/48 pagas')).toBeInTheDocument()
+    expect(within(detail).getByText('Desconto obtido')).toBeInTheDocument()
+
+    // Desfazer a amortização de uma parcela pede confirmação e volta ao valor original.
+    await userEvent.click(within(detail).getByRole('button', { name: 'Desfazer amortização: Carro, parcela 48 de 48' }))
+    const confirm = await screen.findByRole('alertdialog', { name: 'Desfazer amortização?' })
+    await userEvent.click(within(confirm).getByRole('button', { name: 'Desfazer amortização' }))
+    expect(await screen.findByText('Amortização desfeita.')).toBeInTheDocument()
+    expect(calls.some((call) => call.key === 'DELETE /expenses/1/installments/48/payment')).toBe(true)
+    await waitFor(() => expect(within(detail).getAllByText('amortizada')).toHaveLength(5))
   })
 
   it('escolher parcelas envia os números escolhidos', async () => {

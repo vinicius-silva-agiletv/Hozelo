@@ -1,8 +1,7 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 
-import { addMonthsToDate, todayIso } from '@/lib/date'
 import { formatCurrency } from '@/lib/format'
 import { addMonths, currentMonth, formatMonth } from '@/lib/month'
 import { EDUCACAO, INTERNET, LUZ, renderFinance } from '@/test/finance-setup'
@@ -10,7 +9,6 @@ import { bodyOf } from '@/test/mock-api'
 
 const month = currentMonth()
 const next = addMonths(month, 1)
-const [year, m] = month.split('-').map(Number)
 const money = (value: number) => formatCurrency(value).replace(/\s/g, ' ')
 const totals = () => screen.getByLabelText('Totais do mês').textContent!.replace(/\s/g, ' ')
 const rows = () => within(screen.getByRole('list', { name: /^Contas fixas de/ })).getAllByRole('listitem')
@@ -26,7 +24,7 @@ const bill = (name: string, categoryId: number, amount: number, dayOfMonth: numb
 })
 
 describe('Contas fixas (US4)', () => {
-  it('lista as contas do mês por dia com valor, situação e totais', async () => {
+  it('lista as contas do mês por dia com valor e total', async () => {
     await renderFinance('/contas-fixas', { recurrences: [bill('Luz', LUZ, 250, 15), bill('Internet', INTERNET, 120, 10)] })
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Contas fixas' })).toBeInTheDocument()
@@ -35,50 +33,18 @@ describe('Contas fixas (US4)', () => {
     expect(rows().map((row) => within(row).getByRole('button', { name: /^Abrir/ }).getAttribute('aria-label'))).toEqual(['Abrir Internet', 'Abrir Luz'])
     expect(rows()[0]).toHaveTextContent('dia 10')
     expect(rows()[0]).toHaveTextContent('Internet')
-    expect(totals()).toContain(`Previsto${money(370)}`)
-    expect(totals()).toContain(`Pago${money(0)}`)
-    expect(totals()).toContain(`A pagar${money(370)}`)
+    expect(totals()).toContain(`Total do mês${money(370)}`)
+    expect(totals()).not.toContain('A pagar')
   })
 
-  it('paga só o mês, desfaz e paga em outra data', async () => {
-    const { calls, store } = await renderFinance('/contas-fixas', { recurrences: [bill('Internet', INTERNET, 120, 10)] })
+  it('sem marcação de pago: só ajustar e pular o mês no menu', async () => {
+    await renderFinance('/contas-fixas', { recurrences: [bill('Internet', INTERNET, 120, 10)] })
 
-    await userEvent.click(await screen.findByRole('checkbox', { name: `Em aberto: Internet, ${formatMonth(month)}` }))
-    expect(await screen.findByText('Conta marcada como paga.')).toBeInTheDocument()
-    await waitFor(() => expect(totals()).toContain(`Pago${money(120)}`))
-    expect(calls.some((call) => call.key === `POST /recurrences/1/months/${year}/${m}/settlement`)).toBe(true)
-
-    await userEvent.click(screen.getByRole('checkbox', { name: `Paga: Internet, ${formatMonth(month)}` }))
-    expect(await screen.findByText('Pagamento desfeito.')).toBeInTheDocument()
-
+    await screen.findByRole('list', { name: `Contas fixas de ${formatMonth(month)}` })
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Ações de Internet' }))
-    await userEvent.click(await screen.findByRole('menuitem', { name: 'Pagar em outra data' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Pagar em outra data' })
-    const earlier = addMonthsToDate(todayIso(), -1)
-    fireEvent.change(within(dialog).getByLabelText('Data do pagamento'), { target: { value: earlier } })
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Pagar' }))
-    await waitFor(() => expect(store.recurrences[0].months[0]?.settledOn).toBe(earlier))
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-  })
-
-  it('"Pagar com outro valor": ajusta só o mês e quita', async () => {
-    await renderFinance('/contas-fixas', { recurrences: [bill('Luz', LUZ, 250, 15)] })
-
-    await userEvent.click(await screen.findByRole('button', { name: 'Ações de Luz' }))
-    await userEvent.click(await screen.findByRole('menuitem', { name: 'Pagar com outro valor' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Pagar com outro valor' })
-    const amount = within(dialog).getByRole('textbox', { name: 'Valor' })
-    await userEvent.clear(amount)
-    await userEvent.type(amount, '31000')
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Pagar' }))
-
-    expect(await screen.findByText('Conta marcada como paga.')).toBeInTheDocument()
-    await waitFor(() => expect(totals()).toContain(`Pago${money(310)}`))
-    expect(rows()[0].textContent!.replace(/\s/g, ' ')).toContain(`ajustado (normal ${money(250)})`)
-
-    await userEvent.click(screen.getByRole('button', { name: 'Próximo mês' }))
-    await screen.findByRole('list', { name: `Contas fixas de ${formatMonth(next)}` })
-    await waitFor(() => expect(totals()).toContain(`Previsto${money(250)}`))
+    const items = (await screen.findAllByRole('menuitem')).map((item) => item.textContent)
+    expect(items).toEqual(['Ajustar este mês', 'Pular este mês'])
   })
 
   it('cadastra conta com início futuro: aparece só a partir dele', async () => {

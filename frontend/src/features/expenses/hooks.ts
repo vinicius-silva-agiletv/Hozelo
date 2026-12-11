@@ -3,7 +3,6 @@ import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tansta
 import { useCategories } from '@/features/categories/hooks'
 import { peopleDependentKeys, queryKeys } from '@/lib/query-keys'
 import type {
-  ExpenseStatus,
   RequestAmortizeExpense,
   RequestRegisterExpense,
   RequestUpdateExpense,
@@ -28,10 +27,10 @@ export function useMonthlyInstallments(month: string, categoryId: number | null,
   })
 }
 
-export function useExpenses(categoryId: number | null, status: ExpenseStatus | null, expenseType: ExpenseTypeFilter = null) {
+export function useExpenses(categoryId: number | null, expenseType: ExpenseTypeFilter = null) {
   return useQuery({
-    queryKey: queryKeys.expenseList({ categoryId, status, expenseType }),
-    queryFn: () => expensesApi.list(categoryId, status, expenseType),
+    queryKey: queryKeys.expenseList({ categoryId, expenseType }),
+    queryFn: () => expensesApi.list(categoryId, expenseType),
   })
 }
 

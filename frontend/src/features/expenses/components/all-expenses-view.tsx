@@ -2,13 +2,11 @@ import { ListChecks } from 'lucide-react'
 
 import { ApiErrorAlert } from '@/components/shared/api-error-alert'
 import { EmptyState } from '@/components/shared/empty-state'
-import { NativeSelect } from '@/components/shared/native-select'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { errorMessages } from '@/lib/api'
 import { formatCurrency, formatDate } from '@/lib/format'
-import type { ExpenseStatus } from '@/types/api'
 
 import type { ExpenseTypeFilter } from '../expense-type-filter'
 import { useExpenses } from '../hooks'
@@ -18,27 +16,23 @@ import { CategoryFilter } from '@/components/shared/category-filter'
 
 interface AllExpensesViewProps {
   categoryId: number | null
-  status: ExpenseStatus | null
   onCategoryChange: (categoryId: number | null) => void
-  onStatusChange: (status: ExpenseStatus | null) => void
   expenseType: ExpenseTypeFilter
   onExpenseTypeChange: (value: ExpenseTypeFilter) => void
   onOpenExpense: (id: number) => void
   onCreate: () => void
 }
 
-/** Visão "Todas" (US4, FR-005): despesas com situação, pago e restante. */
+/** Visão "Todas" (US4): despesas com valor, parcelas e período. */
 export function AllExpensesView({
   categoryId,
-  status,
   onCategoryChange,
-  onStatusChange,
   expenseType,
   onExpenseTypeChange,
   onOpenExpense,
   onCreate,
 }: AllExpensesViewProps) {
-  const expenses = useExpenses(categoryId, status, expenseType)
+  const expenses = useExpenses(categoryId, expenseType)
 
   let content
   if (expenses.isPending) {
@@ -59,12 +53,10 @@ export function AllExpensesView({
       <div className="space-y-4">
         <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3" aria-label="Totais das despesas">
           <div className="rounded-xl border px-2 py-2 sm:px-3">
-            <dt className="text-xs text-muted-foreground">Pago</dt>
-            <dd className="font-heading text-sm font-semibold tabular-nums break-words sm:text-lg">{formatCurrency(data.totalPaidAmount)}</dd>
-          </div>
-          <div className="rounded-xl border px-2 py-2 sm:px-3">
-            <dt className="text-xs text-muted-foreground">Restante</dt>
-            <dd className="font-heading text-sm font-semibold tabular-nums break-words sm:text-lg">{formatCurrency(data.totalRemainingAmount)}</dd>
+            <dt className="text-xs text-muted-foreground">Total</dt>
+            <dd className="font-heading text-sm font-semibold tabular-nums break-words sm:text-lg">
+              {formatCurrency(data.totalPaidAmount + data.totalRemainingAmount)}
+            </dd>
           </div>
           {data.totalDiscountAmount > 0 && (
             <div className="rounded-xl border px-2 py-2 sm:px-3">
@@ -78,7 +70,7 @@ export function AllExpensesView({
           <EmptyState
             icon={ListChecks}
             title="Nenhuma despesa encontrada"
-            description={categoryId || status || expenseType !== null ? 'Nada com os filtros escolhidos.' : 'Cadastre as contas e compras da família.'}
+            description={categoryId || expenseType !== null ? 'Nada com os filtros escolhidos.' : 'Cadastre as contas e compras da família.'}
             action={<Button onClick={onCreate}>Nova despesa</Button>}
           />
         ) : (
@@ -96,17 +88,22 @@ export function AllExpensesView({
                       <span className="block truncate font-medium">{expense.name}</span>
                       <span className="text-xs text-muted-foreground">{expense.category.name}</span>
                     </span>
-                    <Badge variant={expense.status === 'Paid' ? 'secondary' : 'outline'}>
-                      {expense.status === 'Paid' ? 'Quitada' : 'Em aberto'}
-                    </Badge>
+                    <span className="shrink-0 font-medium tabular-nums">{formatCurrency(expense.paidAmount + expense.remainingAmount)}</span>
                   </span>
-                  <span className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-                    <span>{`${expense.paidInstallments}/${expense.installmentsCount} pagas`}</span>
-                    <span>{`Pago ${formatCurrency(expense.paidAmount)}`}</span>
-                    <span>{`Restante ${formatCurrency(expense.remainingAmount)}`}</span>
+                  <span className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+                    <span>
+                      {expense.installmentsCount > 1
+                        ? `${expense.installmentsCount}x de ${formatCurrency(expense.installmentAmount)}`
+                        : 'À vista'}
+                    </span>
+                    {expense.discountAmount > 0 && <Badge variant="outline">amortizada</Badge>}
                   </span>
                   <span className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                    {expense.nextDueDate && <span>{`Próximo vencimento ${formatDate(expense.nextDueDate)}`}</span>}
+                    <span>
+                      {expense.installmentsCount > 1
+                        ? `${formatDate(expense.firstDueDate)} a ${formatDate(expense.lastDueDate)}`
+                        : `Vencimento ${formatDate(expense.firstDueDate)}`}
+                    </span>
                     {personText(expense) && <span>{personText(expense)}</span>}
                   </span>
                 </button>
@@ -123,21 +120,6 @@ export function AllExpensesView({
       <div className="flex flex-wrap items-center gap-3">
         <CategoryFilter id="all-category" value={categoryId} onChange={onCategoryChange} />
         <ExpenseTypeFilterSelect id="all-expense-type" value={expenseType} onChange={onExpenseTypeChange} />
-        <div className="flex items-center gap-2">
-          <label htmlFor="all-status" className="text-sm text-muted-foreground">
-            Situação
-          </label>
-          <NativeSelect
-            id="all-status"
-            className="w-36"
-            value={status ?? ''}
-            onChange={(event) => onStatusChange((event.target.value || null) as ExpenseStatus | null)}
-          >
-            <option value="">Todas</option>
-            <option value="Open">Em aberto</option>
-            <option value="Paid">Quitadas</option>
-          </NativeSelect>
-        </div>
       </div>
       {content}
     </div>
