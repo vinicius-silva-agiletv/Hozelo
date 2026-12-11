@@ -10,8 +10,10 @@ import { errorMessages } from '@/lib/api'
 import { formatCurrency, formatDate } from '@/lib/format'
 import type { ExpenseStatus } from '@/types/api'
 
+import type { ExpenseTypeFilter } from '../expense-type-filter'
 import { useExpenses } from '../hooks'
 import { personText } from '../labels'
+import { ExpenseTypeFilterSelect } from './expense-type-filter'
 import { CategoryFilter } from '@/components/shared/category-filter'
 
 interface AllExpensesViewProps {
@@ -19,13 +21,24 @@ interface AllExpensesViewProps {
   status: ExpenseStatus | null
   onCategoryChange: (categoryId: number | null) => void
   onStatusChange: (status: ExpenseStatus | null) => void
+  expenseType: ExpenseTypeFilter
+  onExpenseTypeChange: (value: ExpenseTypeFilter) => void
   onOpenExpense: (id: number) => void
   onCreate: () => void
 }
 
 /** Visão "Todas" (US4, FR-005): despesas com situação, pago e restante. */
-export function AllExpensesView({ categoryId, status, onCategoryChange, onStatusChange, onOpenExpense, onCreate }: AllExpensesViewProps) {
-  const expenses = useExpenses(categoryId, status)
+export function AllExpensesView({
+  categoryId,
+  status,
+  onCategoryChange,
+  onStatusChange,
+  expenseType,
+  onExpenseTypeChange,
+  onOpenExpense,
+  onCreate,
+}: AllExpensesViewProps) {
+  const expenses = useExpenses(categoryId, status, expenseType)
 
   let content
   if (expenses.isPending) {
@@ -65,7 +78,7 @@ export function AllExpensesView({ categoryId, status, onCategoryChange, onStatus
           <EmptyState
             icon={ListChecks}
             title="Nenhuma despesa encontrada"
-            description={categoryId || status ? 'Nada com os filtros escolhidos.' : 'Cadastre as contas e compras da família.'}
+            description={categoryId || status || expenseType !== null ? 'Nada com os filtros escolhidos.' : 'Cadastre as contas e compras da família.'}
             action={<Button onClick={onCreate}>Nova despesa</Button>}
           />
         ) : (
@@ -109,6 +122,7 @@ export function AllExpensesView({ categoryId, status, onCategoryChange, onStatus
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
         <CategoryFilter id="all-category" value={categoryId} onChange={onCategoryChange} />
+        <ExpenseTypeFilterSelect id="all-expense-type" value={expenseType} onChange={onExpenseTypeChange} />
         <div className="flex items-center gap-2">
           <label htmlFor="all-status" className="text-sm text-muted-foreground">
             Situação

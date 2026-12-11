@@ -18,8 +18,8 @@ export const emptyPersonSplit: PersonSplitValues = {
 }
 
 /**
- * Valores do formulário a partir do que a API devolveu. Com `allowHalf` (só despesa), uma parte de
- * exatamente 50% volta como "Metade"; sem ele, 50% segue como "Percentual" (ex.: conta fixa).
+ * Valores do formulário a partir do que a API devolveu. Com `allowHalf` (despesa e conta fixa), uma
+ * parte de exatamente 50% volta como "Metade"; sem ele, 50% segue como "Percentual".
  */
 export function personSplitFromApi(
   person: { id: number } | null,

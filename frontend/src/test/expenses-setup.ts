@@ -13,11 +13,13 @@ interface Options {
   expenses?: SeedExpense[]
   people?: ResponsePerson[]
   noCategories?: boolean
+  /** Tipos de despesa (natureza) cadastrados, com ids a partir de 4 (depois das categorias). */
+  expenseTypes?: string[]
   routes?: Routes
 }
 
 /** Abre o app em `path` com a sessão, categorias, pessoas e despesas simuladas. */
-export async function renderExpenses(path = '/despesas', { expenses = [], people = [], noCategories = false, routes = {} }: Options = {}) {
+export async function renderExpenses(path = '/despesas', { expenses = [], people = [], noCategories = false, expenseTypes = [], routes = {} }: Options = {}) {
   storeSession()
   const categories = categoriesStore(
     noCategories
@@ -26,12 +28,14 @@ export async function renderExpenses(path = '/despesas', { expenses = [], people
           { name: 'Casa', type: 'Expense', entriesCount: 0 },
           { name: 'Transporte', type: 'Expense', entriesCount: 0 },
           { name: 'Moradia', type: 'Expense', entriesCount: 0 },
+          ...expenseTypes.map((name) => ({ name, type: 'ExpenseType' as const, entriesCount: 0 })),
         ],
   )
   const store = expensesStore({
     categories: categories.items.filter((c) => c.type === 'Expense').map(({ id, name }) => ({ id, name })),
     people,
     expenses,
+    expenseTypes: categories.items.filter((c) => c.type === 'ExpenseType').map(({ id, name }) => ({ id, name })),
   })
   const api = mockApi({
     'GET /users': { status: 200, body: { name: 'Família Silva', email: 'familia@exemplo.com' } },

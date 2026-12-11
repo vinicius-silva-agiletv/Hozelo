@@ -10,9 +10,11 @@ import { errorMessages } from '@/lib/api'
 import { formatCurrency } from '@/lib/format'
 import { formatMonth } from '@/lib/month'
 
+import type { ExpenseTypeFilter } from '../expense-type-filter'
 import { useMonthlyInstallments } from '../hooks'
 import { installmentLabel } from '../labels'
 import { CategoryFilter } from '@/components/shared/category-filter'
+import { ExpenseTypeFilterSelect } from './expense-type-filter'
 import { InstallmentRow } from './installment-row'
 import { PayOnDateDialog, type PayTarget } from './pay-on-date-dialog'
 
@@ -21,13 +23,24 @@ interface MonthViewProps {
   categoryId: number | null
   onMonthChange: (month: string) => void
   onCategoryChange: (categoryId: number | null) => void
+  expenseType: ExpenseTypeFilter
+  onExpenseTypeChange: (value: ExpenseTypeFilter) => void
   onOpenExpense: (id: number) => void
   onCreate: () => void
 }
 
 /** Visão do mês (US1, FR-001..FR-004): parcelas do mês, totais da API e marcação de pago. */
-export function MonthView({ month, categoryId, onMonthChange, onCategoryChange, onOpenExpense, onCreate }: MonthViewProps) {
-  const installments = useMonthlyInstallments(month, categoryId)
+export function MonthView({
+  month,
+  categoryId,
+  onMonthChange,
+  onCategoryChange,
+  expenseType,
+  onExpenseTypeChange,
+  onOpenExpense,
+  onCreate,
+}: MonthViewProps) {
+  const installments = useMonthlyInstallments(month, categoryId, expenseType)
   const [payTarget, setPayTarget] = useState<PayTarget | null>(null)
 
   let content
@@ -64,7 +77,7 @@ export function MonthView({ month, categoryId, onMonthChange, onCategoryChange, 
           <EmptyState
             icon={Receipt}
             title="Nenhuma parcela neste mês"
-            description={categoryId ? 'Nada nesta categoria no mês escolhido.' : 'Cadastre as contas e compras da família.'}
+            description={categoryId || expenseType !== null ? 'Nada com os filtros escolhidos no mês.' : 'Cadastre as contas e compras da família.'}
             action={<Button onClick={onCreate}>Nova despesa</Button>}
           />
         ) : (
@@ -87,7 +100,10 @@ export function MonthView({ month, categoryId, onMonthChange, onCategoryChange, 
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <MonthPicker value={month} onChange={onMonthChange} />
-        <CategoryFilter id="month-category" value={categoryId} onChange={onCategoryChange} />
+        <div className="flex flex-wrap items-center gap-3">
+          <CategoryFilter id="month-category" value={categoryId} onChange={onCategoryChange} />
+          <ExpenseTypeFilterSelect id="month-expense-type" value={expenseType} onChange={onExpenseTypeChange} />
+        </div>
       </div>
       {content}
       <PayOnDateDialog target={payTarget} onClose={() => setPayTarget(null)} />

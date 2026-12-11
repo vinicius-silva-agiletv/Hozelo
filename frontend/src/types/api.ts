@@ -74,6 +74,8 @@ export interface ResponseMonthlyInstallment {
   expenseId: number
   expenseName: string
   category: CategorySummary
+  /** Tipo de despesa (natureza); null quando sem tipo (feature 011). */
+  expenseType?: CategorySummary | null
   number: number
   installmentsCount: number
   /** "yyyy-MM-dd" */

@@ -17,8 +17,7 @@ export const recurrenceSchema = z
     notes: z.string().max(500, 'A observação deve ter no máximo 500 caracteres.'),
     splitWithPerson: z.boolean(),
     personId: z.number().nullable(),
-    // 'half' faz parte do tipo compartilhado (PersonSplitValues), mas a conta fixa nunca o usa
-    // (o formulário não habilita a opção "Metade"); incluí-lo mantém os tipos consistentes.
+    // "Metade (50%)" também vale para a conta fixa (envia 50, como na despesa).
     shareMode: z.enum(['full', 'half', 'percent']),
     personPercent: z.number().or(z.nan()).nullable(),
     /** Só no cadastro valor, início e fim são enviados (na edição a API não os aceita). */
@@ -66,7 +65,8 @@ export function recurrenceToForm(recurrence: ResponseRecurrence): RecurrenceForm
     hasEnd: recurrence.endMonth !== null,
     endMonth: recurrence.endMonth ?? recurrence.startMonth,
     notes: recurrence.notes ?? '',
-    ...personSplitFromApi(recurrence.person, recurrence.personPercent),
+    // 50% exato volta como "Metade (50%)", como na despesa.
+    ...personSplitFromApi(recurrence.person, recurrence.personPercent, true),
     editing: true,
   }
 }

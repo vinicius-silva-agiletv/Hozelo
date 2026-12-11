@@ -22,7 +22,7 @@ const items: SeedLedgerItem[] = [
   { source: 'Installment', sourceId: 8, number: 1, installmentsCount: 1, direction: 'Expense', name: 'Aluguel', category: CASA, month, date: `${month}-01`, amount: 5650, isSettled: true, settledAmount: 4520 },
 ]
 
-describe('Previsto e realizado (US1)', () => {
+describe('Previsto do mês (US1)', () => {
   it('cartões com os valores da API e troca de mês no endereço', async () => {
     await renderSummary('/', { items })
 
@@ -32,10 +32,8 @@ describe('Previsto e realizado (US1)', () => {
     expect(text(forecast)).toContain(`Entradas${money(8500)}`)
     expect(text(forecast)).toContain(`Saídas${money(6120)}`)
     expect(text(forecast)).toContain(`Saldo${money(2380)}`)
-    const realized = screen.getByRole('region', { name: 'Realizado' })
-    expect(text(realized)).toContain(`Recebido${money(6000)}`)
-    expect(text(realized)).toContain(`Pago${money(4870)}`)
-    expect(text(realized)).toContain(`Saldo${money(1130)}`)
+    // O cartão "Realizado" saiu da tela: só o previsto aparece.
+    expect(screen.queryByRole('region', { name: 'Realizado' })).not.toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: 'Próximo mês' }))
     expect(currentLocation()).toBe(`/?mes=${next}`)
@@ -191,7 +189,7 @@ describe('Itens do mês (US4)', () => {
 
     await userEvent.click(await screen.findByRole('checkbox', { name: 'A receber: 13º salário' }))
     expect(await screen.findByText('Marcado como recebido.')).toBeInTheDocument()
-    await waitFor(() => expect(text(screen.getByRole('region', { name: 'Realizado' }))).toContain(`Recebido${money(8500)}`))
+    expect(await screen.findByRole('checkbox', { name: 'Recebida: 13º salário' })).toBeChecked()
 
     await userEvent.click(screen.getByRole('checkbox', { name: 'Recebida: 13º salário' }))
     expect(await screen.findByText('Recebimento desfeito.')).toBeInTheDocument()
