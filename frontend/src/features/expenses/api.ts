@@ -1,6 +1,5 @@
 import { api } from '@/lib/api'
 import type {
-  ExpenseStatus,
   RequestAmortizeExpense,
   RequestRegisterExpense,
   RequestUpdateExpense,
@@ -28,8 +27,8 @@ export const expensesApi = {
       `/installments${query({ year, month: m, categoryId, ...expenseTypeQuery(expenseType) })}`,
     )
   },
-  list: (categoryId: number | null, status: ExpenseStatus | null, expenseType: ExpenseTypeFilter = null) =>
-    api.get<ResponseExpenses>(`/expenses${query({ categoryId, status, ...expenseTypeQuery(expenseType) })}`),
+  list: (categoryId: number | null, expenseType: ExpenseTypeFilter = null) =>
+    api.get<ResponseExpenses>(`/expenses${query({ categoryId, ...expenseTypeQuery(expenseType) })}`),
   get: (id: number) => api.get<ResponseExpense>(`/expenses/${id}`),
   create: (request: RequestRegisterExpense) => api.post<ResponseExpense>('/expenses', request),
   update: (id: number, request: RequestUpdateExpense) => api.put<ResponseExpense>(`/expenses/${id}`, request),

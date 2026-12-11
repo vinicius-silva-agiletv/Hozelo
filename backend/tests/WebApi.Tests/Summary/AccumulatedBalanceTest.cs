@@ -8,7 +8,7 @@ namespace WebApi.Tests.Summary;
 public class AccumulatedBalanceTest(HozeloWebApplicationFactory factory) : FinanceTestBase(factory)
 {
     [Fact]
-    public async Task Accumulated_With_Pending_From_Last_Month()
+    public async Task Accumulated_Counts_Every_Month_Forecast_Regardless_Of_Payment()
     {
         var token = await CreateAccountAndGetToken();
         var lastMonth = FirstOfMonth(-1);
@@ -31,19 +31,19 @@ public class AccumulatedBalanceTest(HozeloWebApplicationFactory factory) : Finan
         var salaryId = salary.GetProperty("id").GetInt64();
         var internetId = internet.GetProperty("id").GetInt64();
 
-        // Mês passado: salário recebido, internet não paga (vira pendência).
+        // Mês passado: salário recebido, internet não paga; o acumulado conta os dois pelo previsto.
         await DoPost($"recurrences/{salaryId}/months/{lastMonth.Year}/{lastMonth.Month}/settlement", null, token);
 
         var last = await Summary(token, lastMonth);
         last.GetProperty("accumulated").GetProperty("previousBalance").GetDecimal().ShouldBe(1000m);
-        last.GetProperty("accumulated").GetProperty("endBalance").GetDecimal().ShouldBe(6000m);
+        last.GetProperty("accumulated").GetProperty("endBalance").GetDecimal().ShouldBe(5900m);
 
         var now = await Summary(token, current);
         now.GetProperty("forecast").GetProperty("balance").GetDecimal().ShouldBe(4800m);
         now.GetProperty("pending").GetProperty("toPay").GetDecimal().ShouldBe(100m);
         now.GetProperty("pending").GetProperty("toReceive").GetDecimal().ShouldBe(0m);
         Items(now.GetProperty("pending"), "items").Single().GetProperty("month").GetString().ShouldBe($"{lastMonth:yyyy-MM}");
-        now.GetProperty("accumulated").GetProperty("previousBalance").GetDecimal().ShouldBe(6000m);
+        now.GetProperty("accumulated").GetProperty("previousBalance").GetDecimal().ShouldBe(5900m);
         now.GetProperty("accumulated").GetProperty("endBalance").GetDecimal().ShouldBe(10700m);
 
         var future = await Summary(token, next);
@@ -51,7 +51,7 @@ public class AccumulatedBalanceTest(HozeloWebApplicationFactory factory) : Finan
         future.GetProperty("accumulated").GetProperty("previousBalance").GetDecimal().ShouldBe(10700m);
         future.GetProperty("accumulated").GetProperty("endBalance").GetDecimal().ShouldBe(15600m);
 
-        // Pagar a internet do mês passado: sai das pendências e o acumulado do mês atual não muda.
+        // Pagar a internet do mês passado (dado antigo): sai das pendências e o acumulado não muda.
         await DoPost($"recurrences/{internetId}/months/{lastMonth.Year}/{lastMonth.Month}/settlement", null, token);
         var afterPaying = await Summary(token, current);
         Items(afterPaying.GetProperty("pending"), "items").ShouldBeEmpty();

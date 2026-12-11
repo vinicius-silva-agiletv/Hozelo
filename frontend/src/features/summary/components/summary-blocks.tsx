@@ -9,7 +9,6 @@ import { cn } from '@/lib/utils'
 import type { ResponseMonthlySummary } from '@/types/api'
 
 import type { Hero } from '../ledger'
-import { LedgerRow } from './ledger-list'
 
 const signed = (value: number) => cn('tabular-nums', value < 0 && 'text-destructive')
 
@@ -27,18 +26,8 @@ export function SummaryHero({ hero }: { hero: Hero }) {
           <span className={signed(hero.previous)}>{formatCurrency(hero.previous)}</span>
           {' · saldo do mês '}
           <span className={signed(hero.monthBalance)}>{formatCurrency(hero.monthBalance)}</span>
-          {hero.pendingNet !== null && (
-            <>
-              {' · pendências de meses anteriores '}
-              <span className={signed(hero.pendingNet)}>{formatCurrency(hero.pendingNet)}</span>
-            </>
-          )}
         </p>
-        <p className="mt-1 text-xs text-muted-foreground">
-          {hero.projection
-            ? 'Projeção de fechamento: conta o que ainda vai entrar e sair até o fim do mês.'
-            : 'Fechamento realizado: usa o que de fato entrou e saiu no mês.'}
-        </p>
+        <p className="mt-1 text-xs text-muted-foreground">Considera tudo o que foi lançado até o fim do mês.</p>
       </section>
     )
   }
@@ -67,8 +56,7 @@ export function SummaryHero({ hero }: { hero: Hero }) {
 
 /** Cartão do previsto do mês (FR-001). */
 export function SummaryTotals({ summary }: { summary: ResponseMonthlySummary }) {
-  // Só o previsto: entradas, saídas e saldo do mês (o "realizado" saiu da tela a pedido da família;
-  // o que já foi pago/recebido continua visível nas listas e nas pendências).
+  // Só o previsto: entradas, saídas e saldo do mês (não há marcação de pago/recebido).
   const rows = [
     ['Entradas', summary.forecast.incomes],
     ['Saídas', summary.forecast.expenses],
@@ -87,29 +75,6 @@ export function SummaryTotals({ summary }: { summary: ResponseMonthlySummary }) 
           </div>
         ))}
       </dl>
-    </section>
-  )
-}
-
-/** Pendências de meses anteriores (US3, FR-005, FR-006): só no mês atual, da API. */
-export function PendingSection({ pending }: { pending: ResponseMonthlySummary['pending'] }) {
-  if (!pending || pending.items.length === 0) return null
-  return (
-    <section aria-labelledby="pending-title" className="space-y-2 rounded-xl border border-amber-500/40 p-3">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="pending-title" className="font-medium">Pendências de meses anteriores</h2>
-        <p className="text-sm">
-          <span className="text-muted-foreground">A pagar </span>
-          <span className="tabular-nums">{formatCurrency(pending.toPay)}</span>
-          <span className="text-muted-foreground"> · A receber </span>
-          <span className="tabular-nums">{formatCurrency(pending.toReceive)}</span>
-        </p>
-      </div>
-      <ul aria-label="Pendências de meses anteriores" className="divide-y rounded-lg border">
-        {pending.items.map((item) => (
-          <LedgerRow key={`${item.source}-${item.sourceId}-${item.number ?? ''}-${item.month}`} item={item} showMonth />
-        ))}
-      </ul>
     </section>
   )
 }

@@ -1,5 +1,4 @@
 import { Receipt } from 'lucide-react'
-import { useState } from 'react'
 
 import { ApiErrorAlert } from '@/components/shared/api-error-alert'
 import { EmptyState } from '@/components/shared/empty-state'
@@ -12,11 +11,9 @@ import { formatMonth } from '@/lib/month'
 
 import type { ExpenseTypeFilter } from '../expense-type-filter'
 import { useMonthlyInstallments } from '../hooks'
-import { installmentLabel } from '../labels'
 import { CategoryFilter } from '@/components/shared/category-filter'
 import { ExpenseTypeFilterSelect } from './expense-type-filter'
 import { InstallmentRow } from './installment-row'
-import { PayOnDateDialog, type PayTarget } from './pay-on-date-dialog'
 
 interface MonthViewProps {
   month: string
@@ -29,7 +26,7 @@ interface MonthViewProps {
   onCreate: () => void
 }
 
-/** Visão do mês (US1, FR-001..FR-004): parcelas do mês, totais da API e marcação de pago. */
+/** Visão do mês (US1): parcelas do mês e total da API (sem marcação de pago). */
 export function MonthView({
   month,
   categoryId,
@@ -41,7 +38,6 @@ export function MonthView({
   onCreate,
 }: MonthViewProps) {
   const installments = useMonthlyInstallments(month, categoryId, expenseType)
-  const [payTarget, setPayTarget] = useState<PayTarget | null>(null)
 
   let content
   if (installments.isPending) {
@@ -60,17 +56,11 @@ export function MonthView({
     const data = installments.data
     content = (
       <div className="space-y-4">
-        <dl className="grid grid-cols-3 gap-2" aria-label="Totais do mês">
-          {[
-            ['Total', data.totalAmount],
-            ['Pago', data.paidAmount],
-            ['Em aberto', data.openAmount],
-          ].map(([label, value]) => (
-            <div key={label} className="rounded-xl border px-2 py-2 sm:px-3">
-              <dt className="text-xs text-muted-foreground">{label}</dt>
-              <dd className="font-heading text-sm font-semibold tabular-nums break-words sm:text-lg">{formatCurrency(value as number)}</dd>
-            </div>
-          ))}
+        <dl aria-label="Totais do mês">
+          <div className="rounded-xl border px-3 py-2">
+            <dt className="text-xs text-muted-foreground">Total do mês</dt>
+            <dd className="font-heading text-lg font-semibold tabular-nums">{formatCurrency(data.totalAmount)}</dd>
+          </div>
         </dl>
 
         {data.installments.length === 0 ? (
@@ -87,7 +77,6 @@ export function MonthView({
                 key={`${item.expenseId}-${item.number}`}
                 item={item}
                 onOpen={() => onOpenExpense(item.expenseId)}
-                onPayOnDate={() => setPayTarget({ expenseId: item.expenseId, number: item.number, label: installmentLabel(item) })}
               />
             ))}
           </ul>
@@ -106,7 +95,6 @@ export function MonthView({
         </div>
       </div>
       {content}
-      <PayOnDateDialog target={payTarget} onClose={() => setPayTarget(null)} />
     </div>
   )
 }

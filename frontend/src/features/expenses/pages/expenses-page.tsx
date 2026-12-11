@@ -56,9 +56,7 @@ export function ExpensesPage() {
         <TabsContent value="todas" className="pt-2">
           <AllExpensesView
             categoryId={categoryId}
-            status={url.status}
             onCategoryChange={url.setCategoryId}
-            onStatusChange={url.setStatus}
             expenseType={expenseType}
             onExpenseTypeChange={url.setExpenseType}
             onOpenExpense={url.openExpense}

@@ -48,12 +48,13 @@ describe('Despesas - visão do mês (US1)', () => {
     expect(items[1]).toHaveTextContent('1/10')
     expect(items[1]).toHaveTextContent(formatCurrency(350).replace(/\s/g, ' '))
     expect(items[2]).toHaveTextContent('43/48')
-    expect(within(items[0]).getByRole('checkbox')).toBeChecked()
+    // Sem marcação de pago: nada de caixa nem totais "Pago"/"Em aberto".
+    expect(within(items[0]).queryByRole('checkbox')).not.toBeInTheDocument()
 
     const text = totalsText()!.replace(/\s/g, ' ')
-    expect(text).toContain(`Total${formatCurrency(2550)}`.replace(/\s/g, ' '))
-    expect(text).toContain(`Pago${formatCurrency(1200)}`.replace(/\s/g, ' '))
-    expect(text).toContain(`Em aberto${formatCurrency(1350)}`.replace(/\s/g, ' '))
+    expect(text).toContain(`Total do mês${formatCurrency(2550)}`.replace(/\s/g, ' '))
+    expect(text).not.toContain('Pago')
+    expect(text).not.toContain('Em aberto')
   })
 
   it('troca o mês, mantém no endereço e filtra por categoria', async () => {
@@ -68,7 +69,7 @@ describe('Despesas - visão do mês (US1)', () => {
 
     await userEvent.selectOptions(screen.getByLabelText('Categoria'), 'Casa')
     expect(currentLocation()).toContain(`categoria=${CASA}`)
-    await screen.findByText((_, element) => element?.tagName === 'DL' && element.textContent?.includes(`Total${formatCurrency(350)}`) === true)
+    await screen.findByText((_, element) => element?.tagName === 'DL' && element.textContent?.includes(`Total do mês${formatCurrency(350)}`) === true)
     expect(rows()).toHaveLength(1)
   })
 

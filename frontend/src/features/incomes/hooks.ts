@@ -53,12 +53,3 @@ export function useDeleteIncome() {
     },
   })
 }
-
-export function useIncomeReceipt(id: number) {
-  const client = useQueryClient()
-  return useMutation({
-    mutationFn: ({ received, receivedOn }: { received: boolean; receivedOn?: string }) =>
-      received ? incomesApi.receive(id, receivedOn) : incomesApi.undoReceipt(id),
-    onSuccess: (income) => afterChange(client, income),
-  })
-}

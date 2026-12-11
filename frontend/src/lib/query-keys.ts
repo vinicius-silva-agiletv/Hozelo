@@ -1,4 +1,4 @@
-import type { CategoryType, EntryKind, ExpenseStatus } from '@/types/api'
+import type { CategoryType, EntryKind } from '@/types/api'
 
 /** Chaves de cache do TanStack Query compartilhadas entre features (research.md §2/§3). */
 export const queryKeys = {
@@ -10,7 +10,7 @@ export const queryKeys = {
   monthlyInstallments: (month: string, categoryId: number | null, expenseType: number | 'none' | null = null) =>
     ['installments', month, categoryId, expenseType] as const,
   expenses: ['expenses'] as const,
-  expenseList: (filters: { categoryId: number | null; status: ExpenseStatus | null; expenseType?: number | 'none' | null }) =>
+  expenseList: (filters: { categoryId: number | null; expenseType?: number | 'none' | null }) =>
     ['expenses', filters] as const,
   expense: (id: number) => ['expense', id] as const,
   people: ['people'] as const,

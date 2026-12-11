@@ -53,9 +53,10 @@ export function summaryStore({
     return { incomes, expenses, forecastIn, forecastOut, received, paid }
   }
 
+  // Como a API: todo mês conta o previsto (o que foi lançado); não há pendências no mês atual.
   const balanceOf = (month: string) => {
     const t = totals(month, null)
-    return month < currentMonth() ? t.received - t.paid : t.forecastIn - t.forecastOut
+    return t.forecastIn - t.forecastOut
   }
 
   const summary = (month: string, categoryId: number | null) => {
@@ -71,13 +72,11 @@ export function summaryStore({
         }
       }
     }
-    // Como a API: no mês atual, o acumulado também soma as pendências de meses anteriores.
     let accumulated = null
     if (openingBalance && categoryId === null && month >= openingBalance.month) {
       let previous = toCents(openingBalance.amount)
       for (let m = openingBalance.month; m < month; m = addMonths(m, 1)) previous += balanceOf(m)
-      const pendingNet = pending ? toCents(pending.toReceive) - toCents(pending.toPay) : 0
-      accumulated = { previousBalance: fromCents(previous), endBalance: fromCents(previous + balanceOf(month) + pendingNet) }
+      accumulated = { previousBalance: fromCents(previous), endBalance: fromCents(previous + balanceOf(month)) }
     }
     const [year, m] = month.split('-').map(Number)
     return {

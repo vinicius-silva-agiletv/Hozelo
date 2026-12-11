@@ -108,7 +108,7 @@ public sealed class GetMonthlySummaryUseCase(
             };
         }
 
-        var accumulated = BalanceCalculator.Accumulated(entries, opening, currentMonth, target, extraPending);
+        var accumulated = BalanceCalculator.Accumulated(entries, opening, target);
         if (accumulated is not null)
             response.Accumulated = new ResponseAccumulatedJson
             {
@@ -220,11 +220,10 @@ public sealed class GetMonthlySummaryUseCase(
             foreach (var payment in ledger.Payments.Where(p => p.PaidOn >= start && p.PaidOn < end))
                 entries.Add(Reimbursement(personId, name, YearMonth.FirstDay(payment.PaidOn), payment.PaidOn, 0m, payment.Amount, payment.PaidOn));
 
-            // Dívida antiga paga no mês atual sai da pendência e entra no previsto do mês (acumulado não muda, SC-007).
+            // Cada cobrança já conta no previsto do mês dela (acumulado pelo previsto); a dívida antiga só aparece
+            // como pendência informativa da pessoa.
             var current = PersonStatementCalculator.Month(ledger.Charges.ToList(), ledger.Payments.ToList(), currentMonth);
             var appliedToOldDebt = current.PreviousBalance > 0 ? Math.Min(current.TotalPaid, current.PreviousBalance) : 0m;
-            if (appliedToOldDebt > 0 && currentMonth >= start && currentMonth < end)
-                entries.Add(Reimbursement(personId, name, currentMonth, currentMonth, appliedToOldDebt, 0m, null));
 
             var balance = current.PreviousBalance - appliedToOldDebt;
             if (balance == 0)

@@ -37,26 +37,17 @@ public static class BalanceCalculator
             .ToList();
 
     /// <summary>
-    /// Saldo anterior e acumulado ao fim de <paramref name="targetMonth"/>: meses encerrados contam o realizado,
-    /// o mês atual e os futuros contam o previsto, e as pendências (mais <paramref name="extraPending"/>, ex.: saldo das
-    /// pessoas) entram no mês atual. Null antes do saldo inicial.
+    /// Saldo anterior e acumulado ao fim de <paramref name="targetMonth"/>: cada mês, a partir do saldo inicial, conta o
+    /// previsto (tudo o que foi lançado), sem depender de marcação de pago/recebido. Null antes do saldo inicial.
     /// </summary>
-    public static AccumulatedBalance? Accumulated(
-        IEnumerable<LedgerEntry> entries, OpeningPoint opening, DateOnly currentMonth, DateOnly targetMonth, decimal extraPending = 0m)
+    public static AccumulatedBalance? Accumulated(IEnumerable<LedgerEntry> entries, OpeningPoint opening, DateOnly targetMonth)
     {
         targetMonth = YearMonth.FirstDay(targetMonth);
-        currentMonth = YearMonth.FirstDay(currentMonth);
 
         if (targetMonth < opening.Month)
             return null;
 
-        var counted = entries.Where(e => Counts(e, opening)).ToList();
-        var byMonth = counted.GroupBy(e => e.Month).ToDictionary(g => g.Key, g => Totals(g));
-
-        var pending = Pending(counted, opening, currentMonth);
-        var pendingBalance = Sum(pending.Where(e => e.Direction == EntryKind.Income), e => e.Amount)
-            - Sum(pending.Where(e => e.Direction == EntryKind.Expense), e => e.Amount)
-            + extraPending;
+        var byMonth = entries.Where(e => Counts(e, opening)).GroupBy(e => e.Month).ToDictionary(g => g.Key, g => Totals(g));
 
         var running = opening.Amount;
         var previous = running;
@@ -66,10 +57,7 @@ public static class BalanceCalculator
             previous = running;
 
             if (byMonth.TryGetValue(month, out var totals))
-                running += month < currentMonth ? totals.RealizedBalance : totals.ForecastBalance;
-
-            if (month == currentMonth)
-                running += pendingBalance;
+                running += totals.ForecastBalance;
         }
 
         return new AccumulatedBalance(previous, running);

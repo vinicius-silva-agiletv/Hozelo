@@ -38,20 +38,18 @@ describe('Receitas do mês (US1)', () => {
     expect(texts[2]).toContain('13º salário')
     expect(texts[3]).toContain('Venda da bicicleta')
 
-    expect(totals()).toContain(`Previsto${money(9900)}`)
-    expect(totals()).toContain(`Recebido${money(900)}`)
-    expect(totals()).toContain(`A receber${money(9000)}`)
+    expect(totals()).toContain(`Total do mês${money(9900)}`)
+    expect(totals()).not.toContain('Recebido')
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
   })
 
-  it('reembolso parcial mostra pago de previsto e o a receber vem de previsto − recebido', async () => {
+  it('reembolso parcial (registrado em Pessoas) mostra o recebido de previsto', async () => {
     await renderFinance('/receitas', {
       reimbursements: [{ month, name: 'Reembolso — Esposa', amount: 120, date: `${month}-01`, settledAmount: 60 }],
     })
     await screen.findByRole('list', { name: `Receitas de ${formatMonth(month)}` })
     expect(rows()[0].textContent!.replace(/\s/g, ' ')).toContain(`${money(60)}de ${money(120)}`)
-    expect(totals()).toContain(`Previsto${money(120)}`)
-    expect(totals()).toContain(`Recebido${money(60)}`)
-    expect(totals()).toContain(`A receber${money(60)}`)
+    expect(totals()).toContain(`Total do mês${money(120)}`)
   })
 
   it('reembolso é só leitura e leva à área Pessoas', async () => {

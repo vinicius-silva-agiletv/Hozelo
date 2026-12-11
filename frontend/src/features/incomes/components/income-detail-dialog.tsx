@@ -4,16 +4,14 @@ import { toast } from 'sonner'
 
 import { ApiErrorAlert } from '@/components/shared/api-error-alert'
 import { ConfirmDialog } from '@/components/shared/confirm-dialog'
-import { PaymentToggle } from '@/components/shared/payment-toggle'
 import { ResponsiveDialog } from '@/components/shared/responsive-dialog'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { kindWords } from '@/features/recurrences/words'
 import { ApiError, errorMessages } from '@/lib/api'
 import { formatCurrency, formatDate } from '@/lib/format'
 import type { ResponseIncome } from '@/types/api'
 
-import { useDeleteIncome, useIncome, useIncomeReceipt } from '../hooks'
+import { useDeleteIncome, useIncome } from '../hooks'
 import { IncomeFormDialog } from './income-form-dialog'
 
 /** Detalhe da receita avulsa (US6), aberto por `?receita=id`. */
@@ -50,9 +48,7 @@ export function IncomeDetailDialog({ incomeId, onClose }: { incomeId: number | n
 
 function IncomeDetail({ income, onDeleted }: { income: ResponseIncome; onDeleted: () => void }) {
   const [dialog, setDialog] = useState<'edit' | 'delete' | null>(null)
-  const receipt = useIncomeReceipt(income.id)
   const remove = useDeleteIncome()
-  const words = kindWords.Income
 
   return (
     <div className="flex flex-col gap-4">
@@ -64,16 +60,6 @@ function IncomeDetail({ income, onDeleted }: { income: ResponseIncome; onDeleted
         <div>
           <dt className="text-muted-foreground">Data prevista</dt>
           <dd className="font-medium">{formatDate(income.expectedDate)}</dd>
-        </div>
-        <div className="col-span-2 flex items-center gap-2">
-          <PaymentToggle
-            isPaid={income.isReceived}
-            label={income.name}
-            states={{ on: words.done, off: words.open }}
-            messages={{ paid: words.settledMsg, unpaid: words.undoneMsg }}
-            onToggle={(received) => receipt.mutateAsync({ received })}
-          />
-          <span>{income.isReceived && income.receivedOn ? `Recebida em ${formatDate(income.receivedOn)}` : 'A receber'}</span>
         </div>
         {income.notes && (
           <div className="col-span-2">

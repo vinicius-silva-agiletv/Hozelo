@@ -75,13 +75,7 @@ describe('Saldo acumulado (US2)', () => {
     expect(within(hero).getByTestId('hero-value')).toHaveTextContent(money(3380))
     expect(text(hero)).toContain(`veio de ${formatMonth(prev)} ${money(1000)}`)
     expect(text(hero)).toContain(`saldo do mês ${money(2380)}`)
-    expect(text(hero)).toContain('Projeção de fechamento')
-  })
-
-  it('mês encerrado usa o realizado', async () => {
-    await renderSummary(`/?mes=${prev}`, { openingBalance: { amount: 500, month: prev } })
-    const hero = await screen.findByRole('region', { name: 'Saldo no fim do mês' })
-    expect(text(hero)).toContain('Fechamento realizado')
+    expect(text(hero)).toContain('Considera tudo o que foi lançado')
   })
 
   it('sem saldo inicial: saldo previsto e link para Configurações', async () => {
@@ -102,55 +96,22 @@ describe('Saldo acumulado (US2)', () => {
   })
 })
 
-describe('Pendências de meses anteriores (US3)', () => {
-  const pendingItems: SeedLedgerItem[] = [
+describe('Sem pendências: tudo o que foi lançado conta no saldo (US3)', () => {
+  const previousItems: SeedLedgerItem[] = [
     ...items,
     { source: 'Recurrence', sourceId: 4, direction: 'Expense', name: 'Internet', category: INTERNET, month: prev, date: `${prev}-12`, amount: 120 },
     { source: 'Income', sourceId: 9, direction: 'Income', name: '13º de outubro', category: DECIMO, month: prev, date: `${prev}-20`, amount: 500 },
     { source: 'Reimbursement', sourceId: 2, direction: 'Income', name: 'Reembolso — Esposa', month: prev, date: `${prev}-01`, amount: 60 },
   ]
 
-  it('o destaque mostra as pendências que entram no saldo do fim do mês', async () => {
-    await renderSummary('/', { items: pendingItems, openingBalance: { amount: 1000, month: prev } })
+  it('o mês anterior entra no "veio de" sem seção de pendências nem caixas', async () => {
+    await renderSummary('/', { items: previousItems, openingBalance: { amount: 1000, month: prev } })
     const hero = await screen.findByRole('region', { name: 'Saldo no fim do mês' })
-    expect(text(hero)).toContain(`pendências de meses anteriores ${money(440)}`)
-  })
-
-  it('mostra totais e itens e resolve uma conta fixa com um toque', async () => {
-    const { calls, store } = await renderSummary('/', { items: pendingItems, openingBalance: { amount: 1000, month: prev } })
-
-    const section = await screen.findByRole('region', { name: 'Pendências de meses anteriores' })
-    expect(text(section)).toContain(`A pagar ${money(120)}`)
-    expect(text(section)).toContain(`A receber ${money(560)}`)
-    const list = within(section).getByRole('list', { name: 'Pendências de meses anteriores' })
-    expect(text(list)).toContain(`Internet · ${formatMonth(prev)}`)
-
-    const [y, m] = prev.split('-').map(Number)
-    await userEvent.click(within(list).getByRole('checkbox', { name: 'Em aberto: Internet' }))
-    expect(await screen.findByText('Marcado como pago.')).toBeInTheDocument()
-    expect(calls.some((call) => call.key === `POST /recurrences/4/months/${y}/${m}/settlement`)).toBe(true)
-    expect(store.items.find((i) => i.sourceId === 4 && i.month === prev)!.isSettled).toBe(true)
-    await waitFor(() => expect(text(screen.getByRole('region', { name: 'Pendências de meses anteriores' }))).toContain(`A pagar ${money(0)}`))
-  })
-
-  it('receita pendente recebida pelo resumo; reembolso só leitura com link para a pessoa', async () => {
-    const { calls } = await renderSummary('/', { items: pendingItems, openingBalance: { amount: 1000, month: prev } })
-    const list = await screen.findByRole('list', { name: 'Pendências de meses anteriores' })
-
-    await userEvent.click(within(list).getByRole('checkbox', { name: 'A receber: 13º de outubro' }))
-    expect(await screen.findByText('Marcado como recebido.')).toBeInTheDocument()
-    expect(calls.some((call) => call.key === 'POST /incomes/9/receipt')).toBe(true)
-
-    const refundRow = within(list).getByRole('link', { name: 'Abrir Reembolso — Esposa' }).closest('li')!
-    expect(within(refundRow).queryByRole('checkbox')).not.toBeInTheDocument()
-    await userEvent.click(within(refundRow).getByRole('link', { name: 'Abrir Reembolso — Esposa' }))
-    await waitFor(() => expect(currentLocation()).toBe(`/pessoas/2?mes=${prev}`))
-  })
-
-  it('sem pendências ou fora do mês atual a seção não aparece', async () => {
-    await renderSummary(`/?mes=${prev}`, { items: pendingItems, openingBalance: { amount: 1000, month: prev } })
-    await screen.findByRole('region', { name: 'Previsto' })
+    expect(text(hero)).toContain(`veio de ${formatMonth(prev)} ${money(1440)}`)
+    expect(within(hero).getByTestId('hero-value')).toHaveTextContent(money(3820))
+    expect(text(hero)).not.toContain('pendências')
     expect(screen.queryByRole('region', { name: 'Pendências de meses anteriores' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
   })
 })
 
@@ -182,22 +143,5 @@ describe('Itens do mês (US4)', () => {
     await waitFor(() => expect(text(screen.getByRole('region', { name: 'Previsto' }))).toContain(`Saídas${money(6000)}`))
     await userEvent.click(screen.getByRole('tab', { name: 'Saídas' }))
     expect(within(await screen.findByRole('list', { name: 'Saídas' })).getAllByRole('listitem')).toHaveLength(2)
-  })
-
-  it('caixa marca e desmarca receita e parcela nas listas', async () => {
-    const { calls } = await renderSummary('/', { items })
-
-    await userEvent.click(await screen.findByRole('checkbox', { name: 'A receber: 13º salário' }))
-    expect(await screen.findByText('Marcado como recebido.')).toBeInTheDocument()
-    expect(await screen.findByRole('checkbox', { name: 'Recebida: 13º salário' })).toBeChecked()
-
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Recebida: 13º salário' }))
-    expect(await screen.findByText('Recebimento desfeito.')).toBeInTheDocument()
-    expect(calls.some((call) => call.key === 'DELETE /incomes/2/receipt')).toBe(true)
-
-    await userEvent.click(screen.getByRole('tab', { name: 'Saídas' }))
-    await userEvent.click(await screen.findByRole('checkbox', { name: 'Paga: Geladeira · 3/10' }))
-    expect(await screen.findByText('Pagamento desfeito.')).toBeInTheDocument()
-    expect(calls.some((call) => call.key === 'DELETE /expenses/7/installments/3/payment')).toBe(true)
   })
 })

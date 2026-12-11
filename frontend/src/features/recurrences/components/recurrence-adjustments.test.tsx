@@ -40,7 +40,7 @@ describe('Ajustes de recorrência (US5)', () => {
     expect(await screen.findByText('Valor do mês ajustado.')).toBeInTheDocument()
     await waitFor(() => expect(rowOf('Luz').textContent!.replace(/\s/g, ' ')).toContain(`ajustado (normal ${money(250)})`))
     expect(store.recurrences[0].months).toEqual([{ month, amount: 310, skipped: false, settledOn: null }])
-    expect(totals()).toContain(`Previsto${money(310)}`)
+    expect(totals()).toContain(`Total do mês${money(310)}`)
   })
 
   it('pula o mês (fora dos totais, sem caixa) e desfaz', async () => {
@@ -50,12 +50,12 @@ describe('Ajustes de recorrência (US5)', () => {
     expect(await screen.findByText('Mês pulado.')).toBeInTheDocument()
     await waitFor(() => expect(rowOf('Academia')).toHaveTextContent('pulada'))
     expect(within(rowOf('Academia')).queryByRole('checkbox')).not.toBeInTheDocument()
-    expect(totals()).toContain(`Previsto${money(120)}`)
+    expect(totals()).toContain(`Total do mês${money(120)}`)
 
     await menu('Academia', 'Desfazer ajuste')
     expect(await screen.findByText('Ajuste desfeito.')).toBeInTheDocument()
     await waitFor(() => expect(rowOf('Academia')).not.toHaveTextContent('pulada'))
-    expect(totals()).toContain(`Previsto${money(219)}`)
+    expect(totals()).toContain(`Total do mês${money(219)}`)
   })
 
   it('muda o valor a partir de um mês, encerra e reabre pelo detalhe', async () => {

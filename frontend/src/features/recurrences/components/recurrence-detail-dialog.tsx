@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button'
 import { Field, FieldError, FieldLabel } from '@/components/ui/field'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ApiError, errorMessages } from '@/lib/api'
-import { formatCurrency, formatDate } from '@/lib/format'
+import { formatCurrency } from '@/lib/format'
 import { formatMonth } from '@/lib/month'
 import type { ResponseRecurrence } from '@/types/api'
 
@@ -61,7 +61,7 @@ function RecurrenceDetail({ recurrence, viewMonth, onDeleted }: { recurrence: Re
   const close = () => setDialog(null)
   const person = personText(recurrence)
   const defaultMonth = viewMonth < recurrence.startMonth ? recurrence.startMonth : viewMonth
-  const marked = recurrence.months.filter((m) => m.amount !== null || m.skipped || m.settledOn)
+  const marked = recurrence.months.filter((m) => m.amount !== null || m.skipped)
 
   const reopen = () =>
     action.mutateAsync({ type: 'reopen' }).then(
@@ -141,8 +141,8 @@ function RecurrenceDetail({ recurrence, viewMonth, onDeleted }: { recurrence: Re
       </section>
 
       {marked.length > 0 && (
-        <section aria-label="Meses com ajuste ou quitação" className="space-y-1.5">
-          <h3 className="text-sm font-medium">Meses com ajuste ou quitação</h3>
+        <section aria-label="Meses com ajuste" className="space-y-1.5">
+          <h3 className="text-sm font-medium">Meses com ajuste</h3>
           <ul className="max-h-48 divide-y overflow-y-auto rounded-xl border text-sm">
             {marked.map((record) => (
               <li key={record.month} className="flex flex-wrap justify-between gap-2 px-3 py-2">
@@ -151,7 +151,6 @@ function RecurrenceDetail({ recurrence, viewMonth, onDeleted }: { recurrence: Re
                   {[
                     record.skipped ? 'pulado' : null,
                     record.amount !== null ? `ajustado para ${formatCurrency(record.amount)}` : null,
-                    record.settledOn ? `${recurrence.kind === 'Expense' ? 'paga' : 'recebida'} em ${formatDate(record.settledOn)}` : null,
                   ]
                     .filter(Boolean)
                     .join(' · ')}
