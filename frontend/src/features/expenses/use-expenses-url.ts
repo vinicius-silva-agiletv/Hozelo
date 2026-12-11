@@ -5,8 +5,10 @@ import { currentMonth, isWithinRange } from '@/lib/month'
 
 import { expenseTypeParam, parseExpenseTypeParam, type ExpenseTypeFilter } from './expense-type-filter'
 
-export type ExpensesTab = 'mes' | 'todas'
+export type ExpensesTab = 'mes' | 'todas' | 'contas-fixas'
 
+const TABS: readonly ExpensesTab[] = ['mes', 'todas', 'contas-fixas']
+const parseTab = (value: string | null): ExpensesTab => TABS.find((tab) => tab === value) ?? 'mes'
 
 const positiveInt = (value: string | null) => {
   if (!value || !/^\d+$/.test(value)) return null
@@ -29,7 +31,7 @@ export function useExpensesUrl() {
   const navigate = useNavigate()
   const location = useLocation()
 
-  const tab: ExpensesTab = params.get('aba') === 'todas' ? 'todas' : 'mes'
+  const tab = parseTab(params.get('aba'))
   const month = validMonth(params.get('mes')) ?? currentMonth()
   const categoryId = positiveInt(params.get('categoria'))
   const expenseType = parseExpenseTypeParam(params.get('tipo'))

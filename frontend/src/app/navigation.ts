@@ -1,6 +1,6 @@
-import { LayoutDashboard, Receipt, Repeat, Settings, TrendingUp, Users, type LucideIcon } from 'lucide-react'
+import { LayoutDashboard, Receipt, Settings, TrendingUp, Users, type LucideIcon } from 'lucide-react'
 
-export type NavAreaKey = 'summary' | 'expenses' | 'incomes' | 'fixedBills' | 'people' | 'settings'
+export type NavAreaKey = 'summary' | 'expenses' | 'incomes' | 'people' | 'settings'
 
 export interface NavArea {
   key: NavAreaKey
@@ -20,8 +20,6 @@ export const navAreas: NavArea[] = [
     description: 'Contas, compras e parcelas da família.' },
   { key: 'incomes', label: 'Receitas', path: '/receitas', icon: TrendingUp, primaryOnMobile: true,
     description: 'Salário, 13º e outras entradas.' },
-  { key: 'fixedBills', label: 'Contas fixas', path: '/contas-fixas', icon: Repeat, primaryOnMobile: false,
-    description: 'Internet, luz, água e outras contas mensais.' },
   { key: 'people', label: 'Pessoas', path: '/pessoas', icon: Users, primaryOnMobile: true,
     description: 'O que outras pessoas devem para a família.' },
   { key: 'settings', label: 'Configurações', path: '/configuracoes', icon: Settings, primaryOnMobile: false,

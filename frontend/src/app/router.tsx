@@ -1,5 +1,5 @@
 import { lazy } from 'react'
-import { Route, Routes } from 'react-router'
+import { Navigate, Route, Routes, useLocation } from 'react-router'
 
 import { navAreas } from '@/app/navigation'
 import { RouteBoundary } from '@/components/shared/route-error-boundary'
@@ -14,7 +14,6 @@ const RegisterPage = lazy(() => import('@/features/auth/pages/register-page').th
 const SettingsPage = lazy(() => import('@/features/settings/pages/settings-page').then((m) => ({ default: m.SettingsPage })))
 const ExpensesPage = lazy(() => import('@/features/expenses/pages/expenses-page').then((m) => ({ default: m.ExpensesPage })))
 const IncomesPage = lazy(() => import('@/features/incomes/pages/incomes-page').then((m) => ({ default: m.IncomesPage })))
-const FixedBillsPage = lazy(() => import('@/features/fixed-bills/pages/fixed-bills-page').then((m) => ({ default: m.FixedBillsPage })))
 const PeoplePage = lazy(() => import('@/features/people/pages/people-page').then((m) => ({ default: m.PeoplePage })))
 const PersonPage = lazy(() => import('@/features/people/pages/person-page').then((m) => ({ default: m.PersonPage })))
 const SummaryPage = lazy(() => import('@/features/summary/pages/summary-page').then((m) => ({ default: m.SummaryPage })))
@@ -24,7 +23,15 @@ const UnderConstructionPage = lazy(() =>
 const NotFoundPage = lazy(() => import('@/pages/not-found-page').then((m) => ({ default: m.NotFoundPage })))
 
 /** Áreas que já têm tela própria (as demais mostram "em construção"). */
-const BUILT_AREAS = new Set(['summary', 'settings', 'expenses', 'incomes', 'fixedBills', 'people'])
+const BUILT_AREAS = new Set(['summary', 'settings', 'expenses', 'incomes', 'people'])
+
+/** Endereço antigo das contas fixas: vira a aba de Despesas, mantendo mês e conta aberta. */
+function FixedBillsRedirect() {
+  const { search } = useLocation()
+  const params = new URLSearchParams(search)
+  params.set('aba', 'contas-fixas')
+  return <Navigate to={`/despesas?${params}`} replace />
+}
 
 /** Rotas do app (contracts/ui.md). */
 export function AppRoutes() {
@@ -52,7 +59,7 @@ export function AppRoutes() {
         <Route path="/configuracoes" element={<SettingsPage />} />
         <Route path="/despesas" element={<ExpensesPage />} />
         <Route path="/receitas" element={<IncomesPage />} />
-        <Route path="/contas-fixas" element={<FixedBillsPage />} />
+        <Route path="/contas-fixas" element={<FixedBillsRedirect />} />
         <Route path="/pessoas" element={<PeoplePage />} />
         <Route path="/pessoas/:id" element={<PersonPage />} />
         {navAreas

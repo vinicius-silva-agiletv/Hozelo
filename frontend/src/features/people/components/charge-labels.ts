@@ -16,4 +16,4 @@ export const statusLabel = (status: ChargeStatus, remaining: number) =>
 
 /** Despesa e conta fixa abrem o detalhe na tela delas (FR-005). */
 export const originLink = (type: ChargeOriginType, id: number) =>
-  type === 'Expense' ? `/despesas?despesa=${id}` : type === 'Recurrence' ? `/contas-fixas?recorrencia=${id}` : null
+  type === 'Expense' ? `/despesas?despesa=${id}` : type === 'Recurrence' ? `/despesas?aba=contas-fixas&recorrencia=${id}` : null
