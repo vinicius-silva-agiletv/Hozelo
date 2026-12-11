@@ -127,7 +127,10 @@ public static class DependencyInjectionExtension
 
         services.AddSingleton(settings);
 
-        if (settings.IsConfigured)
+        if (settings.UsesAppsScript)
+            services.AddSingleton<IEmailSender>(_ =>
+                new AppsScriptEmailSender(settings, new HttpClient { Timeout = AppsScriptEmailSender.Timeout }));
+        else if (settings.UsesSmtp)
             services.AddSingleton<IEmailSender, SmtpEmailSender>();
         else
             services.AddSingleton<IEmailSender, UnconfiguredEmailSender>();

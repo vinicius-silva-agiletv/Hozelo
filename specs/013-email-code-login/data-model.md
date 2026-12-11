@@ -60,7 +60,12 @@ CONSUMIDO | ESGOTADO | EXPIRADO --pedido--> VIGENTE (novo código)
 | `FromAddress` | vazio → usa `UserName` | |
 | `FromName` | `Hozelo` | |
 
-Envio considerado configurado quando `UserName` e `Password` estão preenchidos.
+| `AppsScriptUrl` | vazio | URL do script do Gmail publicado como app da web (segredo de configuração) |
+| `AppsScriptSecret` | vazio | **segredo** compartilhado com o script |
+
+Escolha do envio: `AppsScriptUrl` + `AppsScriptSecret` preenchidos → script do Gmail por HTTPS
+(produção; o Render gratuito bloqueia SMTP, ver research.md §9); senão `UserName` + `Password` →
+SMTP direto; senão, envio não configurado.
 
 ## EmailMessage (value object do Domain)
 
