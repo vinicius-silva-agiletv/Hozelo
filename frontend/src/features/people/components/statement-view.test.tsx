@@ -24,6 +24,24 @@ const seed = {
 }
 
 describe('Extrato do mês (US2)', () => {
+  it('ordena cobranças e pagamentos por valor sem mudar saldos e totais', async () => {
+    const withPayments = { ...seed, payments: [...seed.payments, { personId: 1, amount: 50, paidOn: `${month}-02`, notes: 'troco' }] }
+    await renderPeople('/pessoas/1?ordem=menor', withPayments)
+    const statement = await screen.findByLabelText(`Extrato de ${formatMonth(month)}`)
+    const before = text(statement).replace(/Cobranças do mês.*Total devido/, '').replace(/Pagamentos do mês.*Total pago/, '')
+    const charges = () => within(screen.getByRole('list', { name: 'Cobranças do mês' })).getAllByRole('listitem').map(text)
+    const payments = () => within(screen.getByRole('list', { name: 'Pagamentos do mês' })).getAllByRole('listitem').map(text)
+
+    expect(charges()[0]).toContain('Internet')
+    expect(payments()[0]).toContain('troco')
+
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Ordenar' }), 'Maior valor')
+    expect(currentLocation()).toBe('/pessoas/1?ordem=maior')
+    expect(charges()[0]).toContain('Fatura do cartão')
+    expect(payments()[0]).toContain('pix')
+    expect(text(statement).replace(/Cobranças do mês.*Total devido/, '').replace(/Pagamentos do mês.*Total pago/, '')).toBe(before)
+  })
+
   it('mostra saldo anterior, cobranças com situação, pagamentos e saldo final da API', async () => {
     await renderPeople('/pessoas/1', seed)
 

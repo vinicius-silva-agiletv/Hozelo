@@ -12,6 +12,7 @@ import { EmptyState } from './empty-state'
 import { MoneyInput } from './money-input'
 import { MonthPicker } from './month-picker'
 import { PageHeader } from './page-header'
+import { SortSelect } from './sort-select'
 
 const normalize = (text: string | null) => (text ?? '').replace(/\s/g, ' ')
 
@@ -136,5 +137,17 @@ describe('ConfirmDialog', () => {
     )
     expect(screen.getByRole('button', { name: 'Remover' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Cancelar' })).toBeDisabled()
+  })
+})
+
+describe('SortSelect', () => {
+  it('tem rótulo, as três opções e avisa a escolha pelo teclado', async () => {
+    const onChange = vi.fn()
+    render(<SortSelect id="sort" value="date" onChange={onChange} />)
+    const select = screen.getByRole('combobox', { name: 'Ordenar' })
+    expect([...select.querySelectorAll('option')].map((o) => o.textContent)).toEqual(['Data', 'Maior valor', 'Menor valor'])
+    expect(select).toHaveValue('date')
+    await userEvent.selectOptions(select, 'Maior valor')
+    expect(onChange).toHaveBeenCalledWith('desc')
   })
 })

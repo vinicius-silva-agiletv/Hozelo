@@ -3,11 +3,13 @@ import { Receipt } from 'lucide-react'
 import { ApiErrorAlert } from '@/components/shared/api-error-alert'
 import { EmptyState } from '@/components/shared/empty-state'
 import { MonthPicker } from '@/components/shared/month-picker'
+import { SortSelect } from '@/components/shared/sort-select'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { errorMessages } from '@/lib/api'
 import { formatCurrency } from '@/lib/format'
 import { formatMonth } from '@/lib/month'
+import { sortByAmount, type SortOrder } from '@/lib/sort-order'
 import type { ResponseMonthlyFixedBill, ResponseMonthlyInstallment, ResponseMonthlyInstallments } from '@/types/api'
 
 import type { ExpenseTypeFilter } from '../expense-type-filter'
@@ -25,13 +27,15 @@ interface MonthViewProps {
   onCategoryChange: (categoryId: number | null) => void
   expenseType: ExpenseTypeFilter
   onExpenseTypeChange: (value: ExpenseTypeFilter) => void
+  sortOrder: SortOrder
+  onSortOrderChange: (value: SortOrder) => void
   onOpenExpense: (id: number) => void
   onOpenRecurrence: (id: number) => void
   onOpenDialog: (target: ValueDialogTarget) => void
   onCreate: () => void
 }
 
-/** Visão do mês (US1): parcelas e contas fixas do mês, por data, e total da API (sem marcação de pago). */
+/** Visão do mês (US1): parcelas e contas fixas do mês, por data ou valor (feature 014), e total da API (sem marcação de pago). */
 export function MonthView({
   month,
   categoryId,
@@ -39,6 +43,8 @@ export function MonthView({
   onCategoryChange,
   expenseType,
   onExpenseTypeChange,
+  sortOrder,
+  onSortOrderChange,
   onOpenExpense,
   onOpenRecurrence,
   onOpenDialog,
@@ -61,7 +67,7 @@ export function MonthView({
     )
   } else {
     const data = installments.data
-    const rows = monthRows(data)
+    const rows = sortByAmount(monthRows(data), sortOrder, (row) => (row.kind === 'installment' ? row.item.amount : row.bill.amount))
     content = (
       <div className="space-y-4">
         <dl aria-label="Totais do mês">
@@ -110,6 +116,7 @@ export function MonthView({
         <div className="flex flex-wrap items-center gap-3">
           <CategoryFilter id="month-category" value={categoryId} onChange={onCategoryChange} />
           <ExpenseTypeFilterSelect id="month-expense-type" value={expenseType} onChange={onExpenseTypeChange} />
+          <SortSelect id="month-sort" value={sortOrder} onChange={onSortOrderChange} />
         </div>
       </div>
       {content}

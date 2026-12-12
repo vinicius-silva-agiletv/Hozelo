@@ -99,6 +99,19 @@ describe('Contas fixas como despesas', () => {
     expect(items[1]).toHaveTextContent('todo dia 10')
   })
 
+  it('seguem a ordem escolhida no mês e na aba Todas', async () => {
+    await renderFinance('/despesas?ordem=maior', { recurrences: [bill('Internet', INTERNET, 120, 10), bill('Luz', LUZ, 250, 15), bill('Escola', EDUCACAO, 900, 20)] })
+    await screen.findByRole('list', { name: `Despesas de ${formatMonth(month)}` })
+    const labels = (items: HTMLElement[]) => items.map((item) => within(item).getByRole('button', { name: /^Abrir/ }).getAttribute('aria-label'))
+    expect(labels(rows())).toEqual(['Abrir Escola', 'Abrir Luz', 'Abrir Internet'])
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Todas' }))
+    const list = await screen.findByRole('list', { name: 'Contas fixas' })
+    expect(labels(within(list).getAllByRole('listitem'))).toEqual(['Abrir Escola', 'Abrir Luz', 'Abrir Internet'])
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Ordenar' }), 'Menor valor')
+    expect(labels(within(screen.getByRole('list', { name: 'Contas fixas' })).getAllByRole('listitem'))).toEqual(['Abrir Internet', 'Abrir Luz', 'Abrir Escola'])
+  })
+
   it('encerrada não aparece no mês', async () => {
     await renderFinance('/despesas', {
       recurrences: [bill('Academia', LUZ, 99, 20, { endMonth: addMonths(month, -1) }), bill('Internet', INTERNET, 120, 10)],

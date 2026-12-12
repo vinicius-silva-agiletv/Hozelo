@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { formatCurrency } from '@/lib/format'
 
-import { heroOf, ledgerLabel, ledgerLink, ledgerShownAmount } from './ledger'
+import { heroOf, ledgerLabel, ledgerLink, ledgerShownAmount, ledgerShownValue } from './ledger'
 
 describe('derivações do resumo (data-model.md)', () => {
   it('link do detalhe por tipo', () => {
@@ -19,6 +19,8 @@ describe('derivações do resumo (data-model.md)', () => {
     expect(ledgerShownAmount({ amount: 100, isSettled: false, settledAmount: null })).toEqual({ value: formatCurrency(100), of: null })
     expect(ledgerShownAmount({ amount: 1000, isSettled: true, settledAmount: 900 })).toEqual({ value: formatCurrency(900), of: `de ${formatCurrency(1000)}` })
     expect(ledgerShownAmount({ amount: 100, isSettled: true, settledAmount: 100 })).toEqual({ value: formatCurrency(100), of: null })
+    expect(ledgerShownValue({ amount: 1000, isSettled: true, settledAmount: 900 })).toBe(900)
+    expect(ledgerShownValue({ amount: 1000, isSettled: false, settledAmount: null })).toBe(1000)
   })
 
   it('destaque com acumulado', () => {

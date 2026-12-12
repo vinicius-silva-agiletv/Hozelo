@@ -73,6 +73,48 @@ describe('Despesas - visão do mês (US1)', () => {
     expect(rows()).toHaveLength(1)
   })
 
+  it('ordena por valor (maior e menor) sem mudar o total, e a ordem fica no endereço', async () => {
+    await renderExpenses('/despesas', { expenses: seed })
+    await screen.findByRole('list', { name: `Despesas de ${formatMonth(month)}` })
+    const names = () => rows().map((item) => within(item).getByRole('button', { name: /^Abrir/ }).getAttribute('aria-label'))
+    const total = totalsText()
+
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Ordenar' }), 'Maior valor')
+    expect(currentLocation()).toContain('ordem=maior')
+    expect(names()).toEqual(['Abrir Aluguel', 'Abrir Carro', 'Abrir Geladeira'])
+    expect(totalsText()).toBe(total)
+
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Ordenar' }), 'Menor valor')
+    expect(currentLocation()).toContain('ordem=menor')
+    expect(names()).toEqual(['Abrir Geladeira', 'Abrir Carro', 'Abrir Aluguel'])
+
+    // A ordem continua ao trocar o mês.
+    await userEvent.click(screen.getByRole('button', { name: 'Próximo mês' }))
+    await screen.findByRole('list', { name: `Despesas de ${formatMonth(next)}` })
+    expect(names()).toEqual(['Abrir Geladeira', 'Abrir Carro'])
+
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Ordenar' }), 'Data')
+    expect(currentLocation()).not.toContain('ordem=')
+    expect(names()).toEqual(['Abrir Geladeira', 'Abrir Carro'])
+  })
+
+  it('abre com a ordem do endereço', async () => {
+    await renderExpenses('/despesas?ordem=maior', { expenses: seed })
+    await screen.findByRole('list', { name: `Despesas de ${formatMonth(month)}` })
+    expect(screen.getByRole('combobox', { name: 'Ordenar' })).toHaveValue('desc')
+    expect(rows()[0]).toHaveTextContent('Aluguel')
+    expect(rows()[2]).toHaveTextContent('Geladeira')
+  })
+
+  it('na aba Todas, ordena as despesas pelo total', async () => {
+    await renderExpenses('/despesas?aba=todas&ordem=menor', { expenses: seed })
+    const list = await screen.findByRole('list', { name: 'Despesas' })
+    const names = () => within(list).getAllByRole('button', { name: /^Abrir/ }).map((b) => b.getAttribute('aria-label'))
+    expect(names()).toEqual(['Abrir Aluguel', 'Abrir Geladeira', 'Abrir Carro'])
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Ordenar' }), 'Maior valor')
+    expect(names()).toEqual(['Abrir Carro', 'Abrir Geladeira', 'Abrir Aluguel'])
+  })
+
   it('parcela antecipada aparece no mês do pagamento com o valor pago', async () => {
     const { store } = await renderExpenses('/despesas?mes=2030-01', { expenses: seed })
     const fridge = store.items.find((e) => e.name === 'Geladeira')!

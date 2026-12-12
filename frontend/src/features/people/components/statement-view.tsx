@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 
 import { ApiErrorAlert } from '@/components/shared/api-error-alert'
 import { MonthPicker } from '@/components/shared/month-picker'
+import { SortSelect } from '@/components/shared/sort-select'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -10,6 +11,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { errorMessages } from '@/lib/api'
 import { formatBalance, formatCurrency, formatDate } from '@/lib/format'
 import { addMonths, formatMonth } from '@/lib/month'
+import { sortByAmount, type SortOrder } from '@/lib/sort-order'
 import { cn } from '@/lib/utils'
 import type { ResponsePersonChargeItem, ResponsePersonPayment, ResponsePersonStatement } from '@/types/api'
 
@@ -19,6 +21,9 @@ interface StatementViewProps {
   month: string
   statement: { data?: ResponsePersonStatement; isPending: boolean; isError: boolean; error: unknown; refetch: () => unknown }
   onMonthChange: (month: string) => void
+  /** Ordem de cobranças e pagamentos (feature 014); não muda saldos nem totais. */
+  sortOrder?: SortOrder
+  onSortOrderChange?: (value: SortOrder) => void
   onEditCharge: (charge: ResponsePersonChargeItem) => void
   onDeleteCharge: (charge: ResponsePersonChargeItem) => void
   onEditPayment: (payment: ResponsePersonPayment) => void
@@ -26,7 +31,17 @@ interface StatementViewProps {
 }
 
 /** Extrato do mês da pessoa (US2, FR-004): valores e situações da API. */
-export function StatementView({ month, statement, onMonthChange, onEditCharge, onDeleteCharge, onEditPayment, onDeletePayment }: StatementViewProps) {
+export function StatementView({
+  month,
+  statement,
+  onMonthChange,
+  sortOrder = 'date',
+  onSortOrderChange,
+  onEditCharge,
+  onDeleteCharge,
+  onEditPayment,
+  onDeletePayment,
+}: StatementViewProps) {
   let content
   if (statement.isPending) {
     content = <Skeleton className="h-48 w-full" aria-label="Carregando extrato" />
@@ -49,7 +64,7 @@ export function StatementView({ month, statement, onMonthChange, onEditCharge, o
             <p className="text-sm text-muted-foreground">Nenhuma cobrança neste mês.</p>
           ) : (
             <ul aria-label="Cobranças do mês" className="divide-y rounded-xl border">
-              {data.charges.map((charge) => (
+              {sortByAmount(data.charges, sortOrder, (charge) => charge.amount).map((charge) => (
                 <ChargeRow key={charge.key} charge={charge} onEdit={() => onEditCharge(charge)} onDelete={() => onDeleteCharge(charge)} />
               ))}
             </ul>
@@ -64,7 +79,7 @@ export function StatementView({ month, statement, onMonthChange, onEditCharge, o
             <p className="text-sm text-muted-foreground">Nenhum pagamento neste mês.</p>
           ) : (
             <ul aria-label="Pagamentos do mês" className="divide-y rounded-xl border">
-              {data.payments.map((payment) => (
+              {sortByAmount(data.payments, sortOrder, (payment) => payment.amount).map((payment) => (
                 <li key={payment.id} className="flex items-center gap-3 py-2 pr-1 pl-3 text-sm">
                   <span className="w-20 shrink-0 tabular-nums">{formatDate(payment.paidOn)}</span>
                   <span className="min-w-0 flex-1 truncate text-muted-foreground">{payment.notes ?? ''}</span>
@@ -85,7 +100,10 @@ export function StatementView({ month, statement, onMonthChange, onEditCharge, o
 
   return (
     <div className="space-y-4">
-      <MonthPicker value={month} onChange={onMonthChange} />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <MonthPicker value={month} onChange={onMonthChange} />
+        {onSortOrderChange && <SortSelect id="statement-sort" value={sortOrder} onChange={onSortOrderChange} />}
+      </div>
       {content}
     </div>
   )

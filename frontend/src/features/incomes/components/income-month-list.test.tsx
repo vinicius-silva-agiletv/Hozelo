@@ -63,6 +63,20 @@ describe('Receitas do mês (US1)', () => {
     await waitFor(() => expect(currentLocation()).toBe(`/pessoas/900?mes=${month}`))
   })
 
+  it('ordena por valor (maior e menor) e a ordem fica no endereço', async () => {
+    await renderFinance('/receitas?ordem=maior', seed)
+    await screen.findByRole('list', { name: `Receitas de ${formatMonth(month)}` })
+    const names = () => rows().map((row) => within(row).getAllByRole('button')[0].getAttribute('aria-label'))
+
+    expect(screen.getByRole('combobox', { name: 'Ordenar' })).toHaveValue('desc')
+    expect(names()).toEqual(['Abrir Salário', 'Abrir 13º salário', 'Abrir Venda da bicicleta', 'Abrir Esposa em Pessoas'])
+
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Ordenar' }), 'Menor valor')
+    expect(currentLocation()).toBe('/receitas?ordem=menor')
+    expect(names()).toEqual(['Abrir Esposa em Pessoas', 'Abrir Venda da bicicleta', 'Abrir 13º salário', 'Abrir Salário'])
+    expect(totals()).toContain(`Total do mês${money(9900)}`)
+  })
+
   it('troca o mês e filtra por categoria, mantendo no endereço', async () => {
     await renderFinance('/receitas', seed)
     await screen.findByRole('list', { name: `Receitas de ${formatMonth(month)}` })
