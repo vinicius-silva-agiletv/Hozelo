@@ -20,11 +20,14 @@ export function ledgerLink(item: Pick<ResponseLedgerItem, 'source' | 'sourceId' 
 export const ledgerLabel = (item: Pick<ResponseLedgerItem, 'name' | 'number' | 'installmentsCount'>) =>
   item.installmentsCount && item.installmentsCount > 1 && item.number ? `${item.name} · ${item.number}/${item.installmentsCount}` : item.name
 
+/** Valor em destaque na linha: o pago quando quitado, senão o previsto (também ordena a lista, feature 014). */
+export const ledgerShownValue = (item: Pick<ResponseLedgerItem, 'amount' | 'isSettled' | 'settledAmount'>) =>
+  item.isSettled && item.settledAmount !== null ? item.settledAmount : item.amount
+
 /** Valor exibido: o pago quando quitado; parcial mostra também o total ("de R$ Y"). */
 export function ledgerShownAmount(item: Pick<ResponseLedgerItem, 'amount' | 'isSettled' | 'settledAmount'>) {
   const partial = item.isSettled && item.settledAmount !== null && item.settledAmount < item.amount
-  const value = item.isSettled && item.settledAmount !== null ? item.settledAmount : item.amount
-  return { value: formatCurrency(value), of: partial ? `de ${formatCurrency(item.amount)}` : null }
+  return { value: formatCurrency(ledgerShownValue(item)), of: partial ? `de ${formatCurrency(item.amount)}` : null }
 }
 
 export type HeroReason = 'missing' | 'filtered' | 'beforeStart'

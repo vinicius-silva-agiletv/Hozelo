@@ -134,6 +134,27 @@ describe('Itens do mês (US4)', () => {
     expect(text(within(expenses).getByRole('link', { name: 'Abrir Aluguel' }))).toContain(`${money(4520)}de ${money(5650)}`)
   })
 
+  it('ordena Entradas e Saídas pelo valor exibido, sem mudar os totais', async () => {
+    await renderSummary('/', { items })
+    const links = (name: string) => within(screen.getByRole('list', { name })).getAllByRole('link').map((link) => link.getAttribute('aria-label'))
+    await screen.findByRole('list', { name: 'Entradas' })
+    const cards = text(screen.getByRole('region', { name: 'Previsto' }))
+
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Ordenar' }), 'Menor valor')
+    expect(currentLocation()).toBe('/?ordem=menor')
+    expect(links('Entradas')).toEqual(['Abrir 13º salário', 'Abrir Salário'])
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Saídas' }))
+    expect(currentLocation()).toBe('/?ordem=menor&lista=saidas')
+    await screen.findByRole('list', { name: 'Saídas' })
+    expect(links('Saídas')).toEqual(['Abrir Internet', 'Abrir Geladeira · 3/10', 'Abrir Aluguel'])
+
+    // Parcial: ordena pelo pago (R$ 4.520), o valor em destaque.
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Ordenar' }), 'Maior valor')
+    expect(links('Saídas')).toEqual(['Abrir Aluguel', 'Abrir Geladeira · 3/10', 'Abrir Internet'])
+    expect(text(screen.getByRole('region', { name: 'Previsto' }))).toBe(cards)
+  })
+
   it('filtro por categoria filtra listas e totais e fica no endereço', async () => {
     await renderSummary('/', { items })
     await screen.findByRole('list', { name: 'Entradas' })

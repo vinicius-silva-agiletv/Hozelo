@@ -14,19 +14,21 @@ import { useMonthlySummary } from '@/features/summary/hooks'
 import { errorMessages } from '@/lib/api'
 import { formatCurrency, formatDate } from '@/lib/format'
 import { formatMonth } from '@/lib/month'
+import { sortByAmount, type SortOrder } from '@/lib/sort-order'
 import type { ResponseLedgerItem } from '@/types/api'
 
 interface IncomeMonthListProps {
   month: string
   categoryId: number | null
+  sortOrder?: SortOrder
   onOpenIncome: (id: number) => void
   onOpenRecurrence: (id: number) => void
   onOpenDialog: (target: ValueDialogTarget) => void
   onCreate: () => void
 }
 
-/** Receitas do mês (US1, FR-001): avulsas, ocorrências e reembolsos, com os totais da API. */
-export function IncomeMonthList({ month, categoryId, onOpenIncome, onOpenRecurrence, onOpenDialog, onCreate }: IncomeMonthListProps) {
+/** Receitas do mês (US1, FR-001): avulsas, ocorrências e reembolsos, com os totais da API; por data ou valor (feature 014). */
+export function IncomeMonthList({ month, categoryId, sortOrder = 'date', onOpenIncome, onOpenRecurrence, onOpenDialog, onCreate }: IncomeMonthListProps) {
   const summary = useMonthlySummary(month, categoryId)
   const recurrenceIds = [...new Set(summary.data?.incomes.filter((i) => i.source === 'Recurrence').map((i) => i.sourceId) ?? [])]
   const details = useRecurrenceDetails(recurrenceIds)
@@ -66,7 +68,7 @@ export function IncomeMonthList({ month, categoryId, onOpenIncome, onOpenRecurre
         />
       ) : (
         <ul aria-label={`Receitas de ${formatMonth(month)}`} className="divide-y rounded-xl border">
-          {incomes.map((item) => (
+          {sortByAmount(incomes, sortOrder, shownValue).map((item) => (
             <li key={`${item.source}-${item.sourceId}`} className="flex items-center gap-3 py-2 pr-1 pl-3">
               {item.source === 'Income' && <IncomeRow item={item} onOpen={() => onOpenIncome(item.sourceId)} />}
               {item.source === 'Recurrence' && (
@@ -87,9 +89,12 @@ export function IncomeMonthList({ month, categoryId, onOpenIncome, onOpenRecurre
   )
 }
 
+/** Valor em destaque na linha: o recebido quando quitado, senão o previsto. */
+const shownValue = (item: ResponseLedgerItem) => (item.isSettled && item.settledAmount !== null ? item.settledAmount : item.amount)
+
 function RowBody({ item, onOpen, badge, ariaLabel }: { item: ResponseLedgerItem; onOpen: () => void; badge?: string; ariaLabel: string }) {
   const partial = item.isSettled && item.settledAmount !== null && item.settledAmount < item.amount
-  const shown = formatCurrency(partial || (item.isSettled && item.settledAmount !== null) ? item.settledAmount! : item.amount)
+  const shown = formatCurrency(shownValue(item))
   return (
     <button
       type="button"

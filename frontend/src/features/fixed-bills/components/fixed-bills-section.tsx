@@ -2,12 +2,15 @@ import { Badge } from '@/components/ui/badge'
 import { useRecurrences } from '@/features/recurrences/hooks'
 import { formatCurrency } from '@/lib/format'
 import { formatMonth } from '@/lib/month'
+import { sortByAmount, type SortOrder } from '@/lib/sort-order'
 import type { ResponseShortRecurrence } from '@/types/api'
 
 interface FixedBillsSectionProps {
   categoryId: number | null
   /** Filtro por tipo de despesa: um tipo, "sem tipo" ('none') ou todos (null). */
   expenseType: number | 'none' | null
+  /** Ordem da lista (feature 014): a da API ou pelo valor por mês. */
+  sortOrder?: SortOrder
   onOpen: (id: number) => void
 }
 
@@ -16,9 +19,13 @@ const matches = (recurrence: ResponseShortRecurrence, categoryId: number | null,
   (expenseType === null || (expenseType === 'none' ? !recurrence.expenseType : recurrence.expenseType?.id === expenseType))
 
 /** Contas fixas na visão "Todas" de Despesas: em vigor e encerradas, com o valor por mês; tocar abre o detalhe. */
-export function FixedBillsSection({ categoryId, expenseType, onOpen }: FixedBillsSectionProps) {
+export function FixedBillsSection({ categoryId, expenseType, sortOrder = 'date', onOpen }: FixedBillsSectionProps) {
   const recurrences = useRecurrences('Expense')
-  const items = (recurrences.data ?? []).filter((r) => matches(r, categoryId, expenseType))
+  const items = sortByAmount(
+    (recurrences.data ?? []).filter((r) => matches(r, categoryId, expenseType)),
+    sortOrder,
+    (r) => r.currentAmount,
+  )
   if (items.length === 0) return null
 
   return (

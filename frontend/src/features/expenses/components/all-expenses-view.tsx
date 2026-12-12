@@ -2,11 +2,13 @@ import { ListChecks } from 'lucide-react'
 
 import { ApiErrorAlert } from '@/components/shared/api-error-alert'
 import { EmptyState } from '@/components/shared/empty-state'
+import { SortSelect } from '@/components/shared/sort-select'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { errorMessages } from '@/lib/api'
 import { formatCurrency, formatDate } from '@/lib/format'
+import { sortByAmount, type SortOrder } from '@/lib/sort-order'
 
 import type { ExpenseTypeFilter } from '../expense-type-filter'
 import { useExpenses } from '../hooks'
@@ -20,6 +22,8 @@ interface AllExpensesViewProps {
   onCategoryChange: (categoryId: number | null) => void
   expenseType: ExpenseTypeFilter
   onExpenseTypeChange: (value: ExpenseTypeFilter) => void
+  sortOrder: SortOrder
+  onSortOrderChange: (value: SortOrder) => void
   onOpenExpense: (id: number) => void
   onOpenRecurrence: (id: number) => void
   onCreate: () => void
@@ -31,6 +35,8 @@ export function AllExpensesView({
   onCategoryChange,
   expenseType,
   onExpenseTypeChange,
+  sortOrder,
+  onSortOrderChange,
   onOpenExpense,
   onOpenRecurrence,
   onCreate,
@@ -52,6 +58,7 @@ export function AllExpensesView({
     )
   } else {
     const data = expenses.data
+    const list = sortByAmount(data.expenses, sortOrder, (expense) => expense.paidAmount + expense.remainingAmount)
     content = (
       <div className="space-y-4">
         <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3" aria-label="Totais das despesas">
@@ -78,7 +85,7 @@ export function AllExpensesView({
           />
         ) : (
           <ul aria-label="Despesas" className="grid gap-2 md:grid-cols-2">
-            {data.expenses.map((expense) => (
+            {list.map((expense) => (
               <li key={expense.id}>
                 <button
                   type="button"
@@ -123,9 +130,10 @@ export function AllExpensesView({
       <div className="flex flex-wrap items-center gap-3">
         <CategoryFilter id="all-category" value={categoryId} onChange={onCategoryChange} />
         <ExpenseTypeFilterSelect id="all-expense-type" value={expenseType} onChange={onExpenseTypeChange} />
+        <SortSelect id="all-sort" value={sortOrder} onChange={onSortOrderChange} />
       </div>
       {content}
-      <FixedBillsSection categoryId={categoryId} expenseType={expenseType} onOpen={onOpenRecurrence} />
+      <FixedBillsSection categoryId={categoryId} expenseType={expenseType} sortOrder={sortOrder} onOpen={onOpenRecurrence} />
     </div>
   )
 }

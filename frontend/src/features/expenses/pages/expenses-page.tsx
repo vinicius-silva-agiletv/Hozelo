@@ -7,6 +7,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { RecurrenceDetailDialog } from '@/features/recurrences/components/recurrence-detail-dialog'
 import { ValueDialog, type ValueDialogTarget } from '@/features/recurrences/components/settle-dialogs'
 import { useDocumentTitle } from '@/lib/use-document-title'
+import { useSortUrl } from '@/lib/use-sort-url'
 
 import { AllExpensesView } from '../components/all-expenses-view'
 import { ExpenseDetailDialog } from '../components/expense-detail-dialog'
@@ -22,6 +23,7 @@ import { useExpensesUrl, type ExpensesTab } from '../use-expenses-url'
 export function ExpensesPage() {
   useDocumentTitle('Despesas')
   const url = useExpensesUrl()
+  const { sortOrder, setSortOrder } = useSortUrl()
   const categoryId = useValidCategoryId(url.categoryId)
   const expenseType = useValidExpenseType(url.expenseType)
   const [form, setForm] = useState<ExpenseFormMode | null>(null)
@@ -55,6 +57,8 @@ export function ExpensesPage() {
             onCategoryChange={url.setCategoryId}
             expenseType={expenseType}
             onExpenseTypeChange={url.setExpenseType}
+            sortOrder={sortOrder}
+            onSortOrderChange={setSortOrder}
             onOpenExpense={url.openExpense}
             onOpenRecurrence={url.openRecurrence}
             onOpenDialog={setValueDialog}
@@ -67,6 +71,8 @@ export function ExpensesPage() {
             onCategoryChange={url.setCategoryId}
             expenseType={expenseType}
             onExpenseTypeChange={url.setExpenseType}
+            sortOrder={sortOrder}
+            onSortOrderChange={setSortOrder}
             onOpenExpense={url.openExpense}
             onOpenRecurrence={url.openRecurrence}
             onCreate={openCreate}

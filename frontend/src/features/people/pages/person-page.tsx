@@ -10,6 +10,7 @@ import { ApiError, errorMessages } from '@/lib/api'
 import { formatDate } from '@/lib/format'
 import { useDocumentTitle } from '@/lib/use-document-title'
 import { useMonthUrl } from '@/lib/use-month-url'
+import { useSortUrl } from '@/lib/use-sort-url'
 
 import { ChargeFormDialog, PaymentFormDialog, type ChargeTarget, type PaymentTarget } from '../components/entry-forms'
 import { OverviewView } from '../components/overview-view'
@@ -26,6 +27,7 @@ export function PersonPage() {
   const validId = Number.isInteger(personId) && personId > 0
   const navigate = useNavigate()
   const url = useMonthUrl()
+  const { sortOrder, setSortOrder } = useSortUrl()
   const [search, setSearch] = useSearchParams()
   const tab: PersonTab = search.get('aba') === 'resumo' ? 'resumo' : 'extrato'
 
@@ -98,6 +100,8 @@ export function PersonPage() {
             month={url.month}
             statement={statement}
             onMonthChange={url.setMonth}
+            sortOrder={sortOrder}
+            onSortOrderChange={setSortOrder}
             onEditCharge={(item) => setCharge({ personId, charge: item })}
             onDeleteCharge={(item) =>
               setRemoving({

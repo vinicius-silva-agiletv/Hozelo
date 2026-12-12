@@ -4,12 +4,14 @@ import { useState } from 'react'
 import { CategoryFilter } from '@/components/shared/category-filter'
 import { MonthPicker } from '@/components/shared/month-picker'
 import { PageHeader } from '@/components/shared/page-header'
+import { SortSelect } from '@/components/shared/sort-select'
 import { Button } from '@/components/ui/button'
 import { useCategories } from '@/features/categories/hooks'
 import { RecurrenceDetailDialog } from '@/features/recurrences/components/recurrence-detail-dialog'
 import { ValueDialog, type ValueDialogTarget } from '@/features/recurrences/components/settle-dialogs'
 import { useDocumentTitle } from '@/lib/use-document-title'
 import { useMonthUrl } from '@/lib/use-month-url'
+import { useSortUrl } from '@/lib/use-sort-url'
 
 import { IncomeDetailDialog } from '../components/income-detail-dialog'
 import { IncomeFormDialog, type IncomeFormMode } from '../components/income-form-dialog'
@@ -19,6 +21,7 @@ import { IncomeMonthList } from '../components/income-month-list'
 export function IncomesPage() {
   useDocumentTitle('Receitas')
   const url = useMonthUrl()
+  const { sortOrder, setSortOrder } = useSortUrl()
   const categories = useCategories('Income')
   const categoryId =
     url.categoryId !== null && categories.data && !categories.data.some((c) => c.id === url.categoryId) ? null : url.categoryId
@@ -40,11 +43,15 @@ export function IncomesPage() {
       />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <MonthPicker value={url.month} onChange={url.setMonth} />
-        <CategoryFilter id="income-category-filter" type="Income" value={categoryId} onChange={url.setCategoryId} />
+        <div className="flex flex-wrap items-center gap-3">
+          <CategoryFilter id="income-category-filter" type="Income" value={categoryId} onChange={url.setCategoryId} />
+          <SortSelect id="income-sort" value={sortOrder} onChange={setSortOrder} />
+        </div>
       </div>
       <IncomeMonthList
         month={url.month}
         categoryId={categoryId}
+        sortOrder={sortOrder}
         onOpenIncome={(id) => url.open('receita', id)}
         onOpenRecurrence={(id) => url.open('recorrencia', id)}
         onOpenDialog={setValueDialog}

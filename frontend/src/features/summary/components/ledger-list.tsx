@@ -3,9 +3,10 @@ import { Link } from 'react-router'
 import { Badge } from '@/components/ui/badge'
 import { formatDate } from '@/lib/format'
 import { formatMonth } from '@/lib/month'
+import { sortByAmount, type SortOrder } from '@/lib/sort-order'
 import type { ResponseLedgerItem } from '@/types/api'
 
-import { ledgerLabel, ledgerLink, ledgerShownAmount } from '../ledger'
+import { ledgerLabel, ledgerLink, ledgerShownAmount, ledgerShownValue } from '../ledger'
 
 /** Item do resumo: caixa, data, nome com link para o detalhe, categoria/marcas e valor (FR-007, FR-008). */
 export function LedgerRow({ item, showMonth = false }: { item: ResponseLedgerItem; showMonth?: boolean }) {
@@ -37,11 +38,21 @@ export function LedgerRow({ item, showMonth = false }: { item: ResponseLedgerIte
   )
 }
 
-export function LedgerList({ label, items, empty }: { label: string; items: ResponseLedgerItem[]; empty: string }) {
+export function LedgerList({
+  label,
+  items,
+  empty,
+  sortOrder = 'date',
+}: {
+  label: string
+  items: ResponseLedgerItem[]
+  empty: string
+  sortOrder?: SortOrder
+}) {
   if (items.length === 0) return <p className="rounded-xl border px-3 py-4 text-sm text-muted-foreground">{empty}</p>
   return (
     <ul aria-label={label} className="divide-y rounded-xl border">
-      {items.map((item) => (
+      {sortByAmount(items, sortOrder, ledgerShownValue).map((item) => (
         <LedgerRow key={`${item.source}-${item.sourceId}-${item.number ?? ''}-${item.month}`} item={item} />
       ))}
     </ul>
