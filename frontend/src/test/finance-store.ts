@@ -156,6 +156,38 @@ export function financeStore({
     }
   }
 
+  /** Visão do mês de Despesas (GET /installments): sem parcelas aqui, só as contas fixas do mês, como a API. */
+  const monthlyInstallments = (params: URLSearchParams): Reply => {
+    const now = currentMonth()
+    const year = Number(params.get('year') ?? now.slice(0, 4))
+    const m = Number(params.get('month') ?? now.slice(5, 7))
+    const month = `${year}-${String(m).padStart(2, '0')}`
+    const categoryId = params.get('categoryId') ? Number(params.get('categoryId')) : null
+    const fixedBills = recurrenceItems
+      .filter((r) => r.kind === 'Expense' && (categoryId === null || r.category.id === categoryId))
+      .filter((r) => r.startMonth <= month && (r.endMonth === null || month <= r.endMonth))
+      .map((r) => {
+        const record = r.months.find((x) => x.month === month)
+        const normal = normalAmount(r, month)
+        return {
+          recurrenceId: r.id,
+          name: r.name,
+          category: r.category,
+          expenseType: null,
+          dueDate: dateIn(month, r.dayOfMonth),
+          amount: record?.skipped ? normal : (record?.amount ?? normal),
+          normalAmount: normal,
+          isAdjusted: !record?.skipped && record?.amount !== null && record?.amount !== undefined,
+          isSkipped: !!record?.skipped,
+          person: r.person,
+          personPercent: r.personPercent,
+        }
+      })
+      .sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.name.localeCompare(b.name))
+    const total = sum(fixedBills.filter((b) => !b.isSkipped).map((b) => b.amount))
+    return ok({ year, month: m, totalAmount: total, paidAmount: 0, openAmount: total, installments: [], fixedBills })
+  }
+
   const summary = (params: URLSearchParams): Reply => {
     const year = Number(params.get('year'))
     const month = Number(params.get('month'))
@@ -263,6 +295,7 @@ export function financeStore({
     let match: RegExpMatchArray | null
 
     if (method === 'GET' && path === '/summaries') return summary(params)
+    if (method === 'GET' && path === '/installments') return monthlyInstallments(params)
     if (method === 'GET' && path === '/people') return ok({ people })
 
     // Receitas avulsas

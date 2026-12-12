@@ -13,6 +13,7 @@ import { useExpenses } from '../hooks'
 import { personText } from '../labels'
 import { ExpenseTypeFilterSelect } from './expense-type-filter'
 import { CategoryFilter } from '@/components/shared/category-filter'
+import { FixedBillsSection } from '@/features/fixed-bills/components/fixed-bills-section'
 
 interface AllExpensesViewProps {
   categoryId: number | null
@@ -20,16 +21,18 @@ interface AllExpensesViewProps {
   expenseType: ExpenseTypeFilter
   onExpenseTypeChange: (value: ExpenseTypeFilter) => void
   onOpenExpense: (id: number) => void
+  onOpenRecurrence: (id: number) => void
   onCreate: () => void
 }
 
-/** Visão "Todas" (US4): despesas com valor, parcelas e período. */
+/** Visão "Todas" (US4): despesas com valor, parcelas e período, e as contas fixas. */
 export function AllExpensesView({
   categoryId,
   onCategoryChange,
   expenseType,
   onExpenseTypeChange,
   onOpenExpense,
+  onOpenRecurrence,
   onCreate,
 }: AllExpensesViewProps) {
   const expenses = useExpenses(categoryId, expenseType)
@@ -122,6 +125,7 @@ export function AllExpensesView({
         <ExpenseTypeFilterSelect id="all-expense-type" value={expenseType} onChange={onExpenseTypeChange} />
       </div>
       {content}
+      <FixedBillsSection categoryId={categoryId} expenseType={expenseType} onOpen={onOpenRecurrence} />
     </div>
   )
 }

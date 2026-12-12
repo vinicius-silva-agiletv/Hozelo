@@ -130,7 +130,7 @@ describe('Itens do mês (US4)', () => {
     expect(currentLocation()).toBe('/?lista=saidas')
     const expenses = await screen.findByRole('list', { name: 'Saídas' })
     expect(within(expenses).getByRole('link', { name: 'Abrir Geladeira · 3/10' })).toHaveAttribute('href', '/despesas?despesa=7')
-    expect(within(expenses).getByRole('link', { name: 'Abrir Internet' })).toHaveAttribute('href', '/despesas?aba=contas-fixas&recorrencia=4')
+    expect(within(expenses).getByRole('link', { name: 'Abrir Internet' })).toHaveAttribute('href', '/despesas?recorrencia=4')
     expect(text(within(expenses).getByRole('link', { name: 'Abrir Aluguel' }))).toContain(`${money(4520)}de ${money(5650)}`)
   })
 

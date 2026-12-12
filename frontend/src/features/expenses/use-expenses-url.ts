@@ -5,10 +5,8 @@ import { currentMonth, isWithinRange } from '@/lib/month'
 
 import { expenseTypeParam, parseExpenseTypeParam, type ExpenseTypeFilter } from './expense-type-filter'
 
-export type ExpensesTab = 'mes' | 'todas' | 'contas-fixas'
+export type ExpensesTab = 'mes' | 'todas'
 
-const TABS: readonly ExpensesTab[] = ['mes', 'todas', 'contas-fixas']
-const parseTab = (value: string | null): ExpensesTab => TABS.find((tab) => tab === value) ?? 'mes'
 
 const positiveInt = (value: string | null) => {
   if (!value || !/^\d+$/.test(value)) return null
@@ -31,11 +29,12 @@ export function useExpensesUrl() {
   const navigate = useNavigate()
   const location = useLocation()
 
-  const tab = parseTab(params.get('aba'))
+  const tab: ExpensesTab = params.get('aba') === 'todas' ? 'todas' : 'mes'
   const month = validMonth(params.get('mes')) ?? currentMonth()
   const categoryId = positiveInt(params.get('categoria'))
   const expenseType = parseExpenseTypeParam(params.get('tipo'))
   const expenseId = positiveInt(params.get('despesa'))
+  const recurrenceId = positiveInt(params.get('recorrencia'))
 
   const update = useCallback(
     (changes: Record<string, string | null>, options: { push?: boolean; state?: unknown } = {}) => {
@@ -62,6 +61,7 @@ export function useExpensesUrl() {
     categoryId,
     expenseType,
     expenseId,
+    recurrenceId,
     setTab: (next: ExpensesTab) => update({ aba: next === 'mes' ? null : next }),
     setMonth: (next: string) => update({ mes: next === currentMonth() ? null : next }),
     setCategoryId: (next: number | null) => update({ categoria: next === null ? null : String(next) }),
@@ -70,6 +70,12 @@ export function useExpensesUrl() {
     closeExpense: () => {
       if (fromDetailPush) navigate(-1)
       else update({ despesa: null })
+    },
+    /** Conta fixa aberta (`recorrencia`), com o mesmo histórico do detalhe da despesa. */
+    openRecurrence: (id: number) => update({ recorrencia: String(id) }, { push: true, state: { [DETAIL_STATE]: true } }),
+    closeRecurrence: () => {
+      if (fromDetailPush) navigate(-1)
+      else update({ recorrencia: null })
     },
   }
 }

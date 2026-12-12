@@ -75,7 +75,7 @@ describe('Cadastrar despesa (US3)', () => {
       personId: null,
       personPercent: null,
     })
-    const list = await screen.findByRole('list', { name: `Parcelas de ${formatMonth(month)}` })
+    const list = await screen.findByRole('list', { name: `Despesas de ${formatMonth(month)}` })
     expect(list).toHaveTextContent('Geladeira')
     expect(list).toHaveTextContent('1/10')
   })
@@ -137,7 +137,7 @@ describe('Cadastrar despesa (US3)', () => {
     expect(text(within(dialog).getByTestId('expense-summary'))).toContain(`À vista · ${money(2000)}`)
 
     await userEvent.click(within(dialog).getByRole('button', { name: 'Cadastrar despesa' }))
-    const list = await screen.findByRole('list', { name: `Parcelas de ${formatMonth(view)}` })
+    const list = await screen.findByRole('list', { name: `Despesas de ${formatMonth(view)}` })
     expect(list).toHaveTextContent('Sofá')
   })
 

@@ -38,6 +38,8 @@ async function afterChange(client: QueryClient, recurrence?: ResponseRecurrence)
   await Promise.all([
     client.invalidateQueries({ queryKey: queryKeys.summary }),
     client.invalidateQueries({ queryKey: queryKeys.recurrences }),
+    // Contas fixas aparecem na visão do mês de Despesas.
+    client.invalidateQueries({ queryKey: queryKeys.installments }),
     ...peopleDependentKeys.map((queryKey) => client.invalidateQueries({ queryKey })),
   ])
 }
