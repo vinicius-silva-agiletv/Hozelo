@@ -29,6 +29,21 @@ async function fillBasics(dialog: HTMLElement, { name = 'Geladeira', category = 
 }
 
 describe('Cadastrar despesa (US3)', () => {
+  it('pagamento oferece À vista, Parcelado e Fixo; voltar de Fixo mostra a despesa de novo', async () => {
+    await renderExpenses()
+    const dialog = await openForm()
+
+    const payment = within(dialog).getByRole('group', { name: 'Pagamento' })
+    expect(within(payment).getAllByRole('radio').map((radio) => radio.parentElement!.textContent)).toEqual(['À vista', 'Parcelado', 'Fixo'])
+    await userEvent.click(within(payment).getByRole('radio', { name: 'Fixo' }))
+    expect(within(dialog).getByRole('textbox', { name: 'Valor por mês' })).toBeInTheDocument()
+    expect(within(dialog).getByLabelText('Dia do vencimento')).toBeInTheDocument()
+
+    await userEvent.click(within(payment).getByRole('radio', { name: 'Parcelado' }))
+    expect(within(dialog).getByLabelText('Parcelas')).toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: 'Cadastrar despesa' })).toBeInTheDocument()
+  })
+
   it('parcelada pelo total: resumo antes de salvar e parcela no mês depois', async () => {
     const { calls } = await renderExpenses()
     const dialog = await openForm()

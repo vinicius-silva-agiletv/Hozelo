@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Info, Loader2 } from 'lucide-react'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Controller, useForm, useWatch, type Control } from 'react-hook-form'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
@@ -16,6 +16,7 @@ import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { useCategories } from '@/features/categories/hooks'
+import { RecurrenceFormBody } from '@/features/recurrences/components/recurrence-form-dialog'
 import { errorMessages } from '@/lib/api'
 import { isValidIsoDate, todayIso } from '@/lib/date'
 import { formatCurrency, formatDate } from '@/lib/format'
@@ -37,16 +38,53 @@ export function ExpenseFormDialog({ mode, onClose }: { mode: ExpenseFormMode | n
       open={mode !== null}
       onOpenChange={(open) => !open && onClose()}
       title={mode?.kind === 'edit' ? 'Editar despesa' : 'Nova despesa'}
-      description={mode?.kind === 'edit' ? 'As parcelas são recalculadas mantendo as já pagas.' : 'Conta ou compra, à vista ou parcelada.'}
+      description={
+        mode?.kind === 'edit' ? 'As parcelas são recalculadas mantendo as já pagas.' : 'Conta ou compra, à vista, parcelada ou fixa (todo mês).'
+      }
     >
-      {mode && <ExpenseFormBody mode={mode} onDone={onClose} />}
+      {mode?.kind === 'edit' && <ExpenseFormBody mode={mode} onDone={onClose} />}
+      {mode?.kind === 'create' && <CreateExpense viewMonth={mode.viewMonth} onDone={onClose} />}
     </ResponsiveDialog>
+  )
+}
+
+type Payment = 'avista' | 'parcelado' | 'fixo'
+
+/** Cadastro: à vista e parcelado criam uma despesa; "Fixo" cria uma conta fixa (recorrência de despesa). */
+function CreateExpense({ viewMonth, onDone }: { viewMonth: string | null; onDone: () => void }) {
+  const [payment, setPayment] = useState<Payment>('avista')
+  return (
+    <div className="flex flex-col gap-4">
+      <OptionGroup
+        name="expense-payment"
+        legend="Pagamento"
+        value={payment}
+        options={[
+          { value: 'avista', label: 'À vista' },
+          { value: 'parcelado', label: 'Parcelado' },
+          { value: 'fixo', label: 'Fixo' },
+        ]}
+        onChange={setPayment}
+      />
+      {payment === 'fixo' ? (
+        <RecurrenceFormBody mode={{ kind: 'create', entryKind: 'Expense', viewMonth }} onDone={onDone} />
+      ) : (
+        <ExpenseFormBody mode={{ kind: 'create', viewMonth }} installment={payment === 'parcelado'} onDone={onDone} />
+      )}
+    </div>
   )
 }
 
 const numberOrNaN = (value: string) => (value === '' ? Number.NaN : Number(value))
 
-function ExpenseFormBody({ mode, onDone }: { mode: ExpenseFormMode; onDone: () => void }) {
+interface ExpenseFormBodyProps {
+  mode: ExpenseFormMode
+  /** No cadastro, à vista/parcelado vem da escolha de pagamento acima do formulário. */
+  installment?: boolean
+  onDone: () => void
+}
+
+function ExpenseFormBody({ mode, installment, onDone }: ExpenseFormBodyProps) {
   const isEdit = mode.kind === 'edit'
   const categories = useCategories('Expense')
   const expenseTypes = useCategories('ExpenseType')
@@ -65,6 +103,10 @@ function ExpenseFormBody({ mode, onDone }: { mode: ExpenseFormMode; onDone: () =
     control: form.control,
     name: ['isInstallment', 'firstDueDate', 'installmentsCount', 'amountType'],
   })
+
+  useEffect(() => {
+    if (installment !== undefined) form.setValue('isInstallment', installment)
+  }, [form, installment])
 
   // Sugestão de parcelas já pagas (clarify Q3): acompanha data e quantidade até a família editar.
   const paidTouched = !!dirtyFields.alreadyPaidInstallments
@@ -175,22 +217,24 @@ function ExpenseFormBody({ mode, onDone }: { mode: ExpenseFormMode; onDone: () =
           )}
         />
 
-        <Controller
-          control={form.control}
-          name="isInstallment"
-          render={({ field }) => (
-            <OptionGroup
-              name="expense-installment"
-              legend="Pagamento"
-              value={field.value ? 'parcelado' : 'avista'}
-              options={[
-                { value: 'avista', label: 'À vista' },
-                { value: 'parcelado', label: 'Parcelado' },
-              ]}
-              onChange={(value) => field.onChange(value === 'parcelado')}
-            />
-          )}
-        />
+        {installment === undefined && (
+          <Controller
+            control={form.control}
+            name="isInstallment"
+            render={({ field }) => (
+              <OptionGroup
+                name="expense-installment"
+                legend="Pagamento"
+                value={field.value ? 'parcelado' : 'avista'}
+                options={[
+                  { value: 'avista', label: 'À vista' },
+                  { value: 'parcelado', label: 'Parcelado' },
+                ]}
+                onChange={(value) => field.onChange(value === 'parcelado')}
+              />
+            )}
+          />
+        )}
 
         {isInstallment && (
           <Controller

@@ -100,6 +100,33 @@ describe('Contas fixas (US4)', () => {
     expect(await screen.findByRole('dialog', { name: 'Nova conta fixa' })).toBeInTheDocument()
   })
 
+  it('"Nova despesa" com pagamento "Fixo" cadastra uma conta fixa', async () => {
+    const { calls } = await renderFinance('/despesas')
+    await userEvent.click((await screen.findAllByRole('button', { name: 'Nova despesa' }))[0])
+    const dialog = await screen.findByRole('dialog', { name: 'Nova despesa' })
+
+    expect(within(dialog).getByRole('radio', { name: 'À vista' })).toBeChecked()
+    await userEvent.click(within(dialog).getByRole('radio', { name: 'Fixo' }))
+    expect(within(dialog).queryByLabelText('Parcelas já pagas')).not.toBeInTheDocument()
+    await userEvent.type(within(dialog).getByLabelText('Nome'), 'Internet')
+    await userEvent.selectOptions(within(dialog).getByLabelText('Categoria'), 'Internet')
+    await userEvent.type(within(dialog).getByRole('textbox', { name: 'Valor por mês' }), '12000')
+    await userEvent.clear(within(dialog).getByLabelText('Dia do vencimento'))
+    await userEvent.type(within(dialog).getByLabelText('Dia do vencimento'), '10')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Cadastrar' }))
+
+    expect(await screen.findByText('Conta fixa cadastrada.')).toBeInTheDocument()
+    expect(bodyOf(calls.find((call) => call.key === 'POST /recurrences')!.init)).toMatchObject({
+      kind: 'Expense',
+      name: 'Internet',
+      categoryId: INTERNET,
+      amount: 120,
+      dayOfMonth: 10,
+      startMonth: month,
+    })
+    expect(calls.some((call) => call.key === 'POST /expenses')).toBe(false)
+  })
+
   it('endereço antigo /contas-fixas leva à aba, mantendo mês e conta aberta', async () => {
     await renderFinance(`/contas-fixas?mes=${next}&recorrencia=1`, { recurrences: [bill('Internet', INTERNET, 120, 10)] })
 
