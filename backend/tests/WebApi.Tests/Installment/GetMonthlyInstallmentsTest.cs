@@ -78,6 +78,37 @@ public class GetMonthlyInstallmentsTest(HozeloWebApplicationFactory factory) : F
     }
 
     [Fact]
+    public async Task Fixed_Bills_Of_The_Month_Come_With_The_Installments_And_In_The_Total()
+    {
+        var token = await CreateAccountAndGetToken();
+        var casa = await CreateCategory(token, "Casa");
+        var luz = await CreateCategory(token, "Luz");
+        var current = FirstOfMonth(0);
+        var next = FirstOfMonth(1);
+        await CreateExpense(token, RequestRegisterExpenseJsonBuilder.Single(casa, 100m, current));
+        var bill = await ReadJson(await DoPost("recurrences", RequestRecurrenceJsonBuilder.Bill(luz, 250m, $"{current:yyyy-MM}", 10), token));
+        var id = bill.GetProperty("id").GetInt64();
+        await DoPut($"recurrences/{id}/months/{next.Year}/{next.Month}", new RequestAdjustRecurrenceMonthJson { Skipped = true }, token);
+
+        var now = await ReadJson(await DoGet("installments", token));
+        var fixedBill = Items(now, "fixedBills").Single();
+        fixedBill.GetProperty("recurrenceId").GetInt64().ShouldBe(id);
+        fixedBill.GetProperty("name").GetString().ShouldBe("Internet");
+        fixedBill.GetProperty("category").GetProperty("name").GetString().ShouldBe("Luz");
+        fixedBill.GetProperty("dueDate").GetString().ShouldBe(current.AddDays(9).ToString("yyyy-MM-dd"));
+        fixedBill.GetProperty("amount").GetDecimal().ShouldBe(250m);
+        now.GetProperty("totalAmount").GetDecimal().ShouldBe(350m);
+
+        var byCategory = await ReadJson(await DoGet($"installments?categoryId={casa}", token));
+        Items(byCategory, "fixedBills").ShouldBeEmpty();
+        byCategory.GetProperty("totalAmount").GetDecimal().ShouldBe(100m);
+
+        var skipped = await ReadJson(await DoGet($"installments?year={next.Year}&month={next.Month}", token));
+        Items(skipped, "fixedBills").Single().GetProperty("isSkipped").GetBoolean().ShouldBeTrue();
+        skipped.GetProperty("totalAmount").GetDecimal().ShouldBe(0m);
+    }
+
+    [Fact]
     public async Task Error_Invalid_Month()
     {
         var token = await CreateAccountAndGetToken();

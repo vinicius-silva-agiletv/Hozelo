@@ -1,7 +1,10 @@
 using Hozelo.Application.Summaries;
 using Hozelo.Communication.Responses;
+using Hozelo.Domain.Calculations;
 using Hozelo.Domain.Entities;
+using Hozelo.Domain.Enums;
 using Hozelo.Domain.Repositories.Installment;
+using Hozelo.Domain.Repositories.Recurrence;
 using Hozelo.Domain.Services.Calendar;
 using Hozelo.Domain.Services.LoggedUser;
 using Hozelo.Exception;
@@ -12,6 +15,7 @@ namespace Hozelo.Application.UseCases.Installment.GetMonthly;
 public sealed class GetMonthlyInstallmentsUseCase(
     ILoggedUser loggedUser,
     IInstallmentReadOnlyRepository readOnlyRepository,
+    IRecurrenceReadOnlyRepository recurrenceRepository,
     ICalendar calendar) : IGetMonthlyInstallmentsUseCase
 {
     private const int MinYear = 2000;
@@ -37,8 +41,22 @@ public sealed class GetMonthlyInstallmentsUseCase(
             .ThenBy(x => x.Installment.Number)
             .ToList();
 
-        var paidAmount = items.Where(x => x.Installment.IsPaid).Sum(x => x.Installment.PaidAmount!.Value);
-        var openAmount = items.Where(x => !x.Installment.IsPaid).Sum(x => x.Installment.Amount);
+        // Contas fixas do mês (recorrências de despesa), com os mesmos filtros; entram nos totais.
+        var recurrences = await recurrenceRepository.GetAll(user.Id, EntryKind.Expense, categoryId);
+        var fixedBills = recurrences
+            .Where(r => !withoutExpenseType || r.ExpenseTypeId is null)
+            .Where(r => expenseTypeId is null || r.ExpenseTypeId == expenseTypeId)
+            .Where(r => r.IsWithinPeriod(monthStart))
+            .Select(r => ToFixedBill(r, monthStart))
+            .OrderBy(x => x.Bill.DueDate)
+            .ThenBy(x => x.Bill.Name)
+            .ToList();
+        var countedBills = fixedBills.Where(x => !x.Bill.IsSkipped).ToList();
+
+        var paidAmount = items.Where(x => x.Installment.IsPaid).Sum(x => x.Installment.PaidAmount!.Value)
+            + countedBills.Where(x => x.IsSettled).Sum(x => x.Bill.Amount);
+        var openAmount = items.Where(x => !x.Installment.IsPaid).Sum(x => x.Installment.Amount)
+            + countedBills.Where(x => !x.IsSettled).Sum(x => x.Bill.Amount);
 
         return new ResponseMonthlyInstallmentsJson
         {
@@ -64,8 +82,34 @@ public sealed class GetMonthlyInstallmentsUseCase(
                 PaidAmount = x.Installment.PaidAmount,
                 Prepaid = x.Installment.Prepaid,
                 PaidInAdvance = x.PaidInAdvance
-            }).ToList()
+            }).ToList(),
+            FixedBills = fixedBills.Select(x => x.Bill).ToList()
         };
+    }
+
+    /// <summary>Conta fixa no mês: a ocorrência (research.md §4) ou, quando pulada, o valor normal marcado como pulado.</summary>
+    private static (ResponseMonthlyFixedBillJson Bill, bool IsSettled) ToFixedBill(RecurringEntry recurrence, DateOnly month)
+    {
+        var occurrence = RecurrenceCalculator.For(recurrence, month);
+        var normal = recurrence.RuleAmount(month);
+        var day = Math.Min(recurrence.DayOfMonth, DateTime.DaysInMonth(month.Year, month.Month));
+
+        var bill = new ResponseMonthlyFixedBillJson
+        {
+            RecurrenceId = recurrence.Id,
+            Name = recurrence.Name,
+            Category = ExpenseMapper.ToCategorySummary(recurrence.Category),
+            ExpenseType = recurrence.ExpenseType is null ? null : ExpenseMapper.ToCategorySummary(recurrence.ExpenseType),
+            DueDate = occurrence?.Date ?? new DateOnly(month.Year, month.Month, day),
+            Amount = occurrence?.Amount ?? normal,
+            NormalAmount = normal,
+            IsAdjusted = occurrence?.IsAdjusted ?? false,
+            IsSkipped = occurrence is null,
+            Person = recurrence.Person is null ? null : new ResponsePersonSummaryJson { Id = recurrence.Person.Id, Name = recurrence.Person.Name },
+            PersonPercent = recurrence.PersonPercent
+        };
+
+        return (bill, occurrence?.IsSettled ?? false);
     }
 
     private (int Year, int Month) ResolveMonth(int? year, int? month)

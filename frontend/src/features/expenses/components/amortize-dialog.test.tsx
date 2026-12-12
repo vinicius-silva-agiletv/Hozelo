@@ -105,7 +105,7 @@ describe('Amortizar (US5)', () => {
 
     await userEvent.keyboard('{Escape}')
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-    const list = await screen.findByRole('list', { name: `Parcelas de ${formatMonth(month)}` })
+    const list = await screen.findByRole('list', { name: `Despesas de ${formatMonth(month)}` })
     await waitFor(() => expect(within(list).getByText('48/48').closest('li')).toHaveTextContent('antecipada'))
   })
 })

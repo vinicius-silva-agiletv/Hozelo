@@ -37,12 +37,13 @@ describe('useExpensesUrl', () => {
     expect(result.current).toMatchObject({ tab: 'todas', month: '2026-12', categoryId: 4, expenseType: 7, expenseId: 17 })
   })
 
-  it('aba Contas fixas vem e vai para o endereço', () => {
+  it('conta fixa aberta entra no histórico e fechar volta; aba antiga de contas fixas vira Mês', () => {
     const { result, location } = setup('/despesas?aba=contas-fixas')
-    expect(result.current.tab).toBe('contas-fixas')
-    act(() => result.current.setTab('mes'))
-    expect(location()).toBe('/despesas')
-    act(() => result.current.setTab('contas-fixas'))
+    expect(result.current).toMatchObject({ tab: 'mes', recurrenceId: null })
+    act(() => result.current.openRecurrence(4))
+    expect(location()).toBe('/despesas?aba=contas-fixas&recorrencia=4')
+    expect(result.current.recurrenceId).toBe(4)
+    act(() => result.current.closeRecurrence())
     expect(location()).toBe('/despesas?aba=contas-fixas')
   })
 

@@ -2,7 +2,9 @@ using CommonTestUtilities.Entities;
 using CommonTestUtilities.Services;
 using Hozelo.Application.UseCases.Installment.GetMonthly;
 using Hozelo.Domain.Entities;
+using Hozelo.Domain.Enums;
 using Hozelo.Domain.Repositories.Installment;
+using Hozelo.Domain.Repositories.Recurrence;
 using Hozelo.Exception;
 using Hozelo.Exception.ExceptionsBase;
 using Moq;
@@ -13,6 +15,10 @@ namespace UseCases.Tests.Installment.GetMonthly;
 public class GetMonthlyInstallmentsUseCaseTest
 {
     private readonly Mock<IInstallmentReadOnlyRepository> _repository = new();
+    private readonly Mock<IRecurrenceReadOnlyRepository> _recurrences = new();
+
+    public GetMonthlyInstallmentsUseCaseTest() =>
+        _recurrences.Setup(r => r.GetAll(It.IsAny<long>(), EntryKind.Expense, It.IsAny<long?>())).ReturnsAsync(new List<RecurringEntry>());
 
     [Fact]
     public async Task Defaults_To_Current_Month_And_Sums_Totals()
@@ -72,6 +78,55 @@ public class GetMonthlyInstallmentsUseCaseTest
         result.TotalAmount.ShouldBe(0m);
     }
 
+    [Fact]
+    public async Task Fixed_Bills_Of_The_Month_Are_Listed_And_Summed_Skipped_Listed_But_Not_Summed()
+    {
+        var expense = ExpenseBuilder.Build(count: 1);
+        var installment = expense.Installments.Single();
+        _repository.Setup(r => r.GetByMonth(It.IsAny<long>(), It.IsAny<DateOnly>(), It.IsAny<DateOnly>(), It.IsAny<long?>()))
+            .ReturnsAsync([installment]);
+
+        var internet = RecurringEntryBuilder.Build(amount: 120m, day: 10, kind: EntryKind.Expense, id: 1);
+        var luz = RecurringEntryBuilder.Build(amount: 250m, day: 5, kind: EntryKind.Expense, id: 2);
+        luz.Name = "Luz";
+        luz.AdjustMonth(new DateOnly(2026, 11, 1), 300m);
+        var skipped = RecurringEntryBuilder.Build(amount: 99m, day: 20, kind: EntryKind.Expense, id: 3);
+        skipped.SkipMonth(new DateOnly(2026, 11, 1));
+        var ended = RecurringEntryBuilder.Build(amount: 50m, day: 1, kind: EntryKind.Expense, id: 4, endMonth: new DateOnly(2026, 10, 1));
+        _recurrences.Setup(r => r.GetAll(It.IsAny<long>(), EntryKind.Expense, null)).ReturnsAsync([internet, luz, skipped, ended]);
+
+        var result = await UseCase().Execute(2026, 11, null);
+
+        result.FixedBills.Select(f => (f.RecurrenceId, f.DueDate, f.Amount, f.NormalAmount, f.IsAdjusted, f.IsSkipped)).ShouldBe([
+            (2L, new DateOnly(2026, 11, 5), 300m, 250m, true, false),
+            (1L, new DateOnly(2026, 11, 10), 120m, 120m, false, false),
+            (3L, new DateOnly(2026, 11, 20), 99m, 99m, false, true),
+        ]);
+        result.FixedBills[0].Name.ShouldBe("Luz");
+        result.FixedBills[0].Category.Name.ShouldBe("Internet");
+        result.OpenAmount.ShouldBe(installment.Amount + 420m);
+        result.TotalAmount.ShouldBe(installment.Amount + 420m);
+    }
+
+    [Fact]
+    public async Task Fixed_Bills_Follow_Category_And_Expense_Type_Filters()
+    {
+        _repository.Setup(r => r.GetByMonth(It.IsAny<long>(), It.IsAny<DateOnly>(), It.IsAny<DateOnly>(), It.IsAny<long?>()))
+            .ReturnsAsync(new List<ExpenseInstallment>());
+        var typed = RecurringEntryBuilder.Build(amount: 120m, kind: EntryKind.Expense, id: 1);
+        typed.ExpenseTypeId = 77;
+        var untyped = RecurringEntryBuilder.Build(amount: 80m, kind: EntryKind.Expense, id: 2);
+        _recurrences.Setup(r => r.GetAll(It.IsAny<long>(), EntryKind.Expense, 9)).ReturnsAsync([typed, untyped]);
+
+        var byType = await UseCase().Execute(2026, 11, 9, expenseTypeId: 77);
+        byType.FixedBills.Select(f => f.RecurrenceId).ShouldBe([1L]);
+        byType.TotalAmount.ShouldBe(120m);
+
+        var withoutType = await UseCase().Execute(2026, 11, 9, withoutExpenseType: true);
+        withoutType.FixedBills.Select(f => f.RecurrenceId).ShouldBe([2L]);
+        withoutType.TotalAmount.ShouldBe(80m);
+    }
+
     [Theory]
     [InlineData(2026, null)]
     [InlineData(null, 5)]
@@ -88,5 +143,5 @@ public class GetMonthlyInstallmentsUseCaseTest
     }
 
     private GetMonthlyInstallmentsUseCase UseCase() =>
-        new(LoggedUserBuilder.Build(UserBuilder.Build().user), _repository.Object, CalendarBuilder.Build());
+        new(LoggedUserBuilder.Build(UserBuilder.Build().user), _repository.Object, _recurrences.Object, CalendarBuilder.Build());
 }

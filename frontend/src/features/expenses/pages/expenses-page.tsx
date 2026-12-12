@@ -4,7 +4,8 @@ import { useState } from 'react'
 import { PageHeader } from '@/components/shared/page-header'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { FixedBillsView } from '@/features/fixed-bills/components/fixed-bills-view'
+import { RecurrenceDetailDialog } from '@/features/recurrences/components/recurrence-detail-dialog'
+import { ValueDialog, type ValueDialogTarget } from '@/features/recurrences/components/settle-dialogs'
 import { useDocumentTitle } from '@/lib/use-document-title'
 
 import { AllExpensesView } from '../components/all-expenses-view'
@@ -14,15 +15,17 @@ import { MonthView } from '../components/month-view'
 import { useValidCategoryId, useValidExpenseType } from '../hooks'
 import { useExpensesUrl, type ExpensesTab } from '../use-expenses-url'
 
-/** Despesas (/despesas): abas Mês, Todas e Contas fixas, detalhe e formulários (clarify Q2). */
+/**
+ * Despesas (/despesas): abas Mês e Todas, detalhe e formulários (clarify Q2). As contas fixas são
+ * despesas como as outras: aparecem no mês e em "Todas", e abrem o detalhe delas (`recorrencia`).
+ */
 export function ExpensesPage() {
+  useDocumentTitle('Despesas')
   const url = useExpensesUrl()
-  const isFixedBills = url.tab === 'contas-fixas'
-  useDocumentTitle(isFixedBills ? 'Contas fixas' : 'Despesas')
   const categoryId = useValidCategoryId(url.categoryId)
   const expenseType = useValidExpenseType(url.expenseType)
   const [form, setForm] = useState<ExpenseFormMode | null>(null)
-  const [creatingFixedBill, setCreatingFixedBill] = useState(false)
+  const [valueDialog, setValueDialog] = useState<ValueDialogTarget | null>(null)
 
   const openCreate = () => setForm({ kind: 'create', viewMonth: url.tab === 'mes' ? url.month : null })
 
@@ -30,19 +33,12 @@ export function ExpensesPage() {
     <div className="space-y-6">
       <PageHeader
         title="Despesas"
-        description={isFixedBills ? 'Internet, luz, água e outras contas mensais.' : 'Contas, compras e parcelas da família.'}
+        description="Contas, compras, parcelas e contas fixas da família."
         actions={
-          isFixedBills ? (
-            <Button onClick={() => setCreatingFixedBill(true)}>
-              <Plus aria-hidden />
-              Nova conta fixa
-            </Button>
-          ) : (
-            <Button onClick={openCreate}>
-              <Plus aria-hidden />
-              Nova despesa
-            </Button>
-          )
+          <Button onClick={openCreate}>
+            <Plus aria-hidden />
+            Nova despesa
+          </Button>
         }
       />
 
@@ -50,7 +46,6 @@ export function ExpensesPage() {
         <TabsList>
           <TabsTrigger value="mes">Mês</TabsTrigger>
           <TabsTrigger value="todas">Todas</TabsTrigger>
-          <TabsTrigger value="contas-fixas">Contas fixas</TabsTrigger>
         </TabsList>
         <TabsContent value="mes" className="pt-2">
           <MonthView
@@ -61,6 +56,8 @@ export function ExpensesPage() {
             expenseType={expenseType}
             onExpenseTypeChange={url.setExpenseType}
             onOpenExpense={url.openExpense}
+            onOpenRecurrence={url.openRecurrence}
+            onOpenDialog={setValueDialog}
             onCreate={openCreate}
           />
         </TabsContent>
@@ -71,16 +68,16 @@ export function ExpensesPage() {
             expenseType={expenseType}
             onExpenseTypeChange={url.setExpenseType}
             onOpenExpense={url.openExpense}
+            onOpenRecurrence={url.openRecurrence}
             onCreate={openCreate}
           />
-        </TabsContent>
-        <TabsContent value="contas-fixas" className="pt-2">
-          <FixedBillsView creating={creatingFixedBill} onCreatingChange={setCreatingFixedBill} />
         </TabsContent>
       </Tabs>
 
       <ExpenseFormDialog mode={form} onClose={() => setForm(null)} />
       <ExpenseDetailDialog expenseId={url.expenseId} onClose={url.closeExpense} />
+      <RecurrenceDetailDialog recurrenceId={url.recurrenceId} viewMonth={url.month} onClose={url.closeRecurrence} />
+      <ValueDialog target={valueDialog} onClose={() => setValueDialog(null)} />
     </div>
   )
 }

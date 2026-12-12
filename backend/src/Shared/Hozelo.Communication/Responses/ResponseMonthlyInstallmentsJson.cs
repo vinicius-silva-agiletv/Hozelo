@@ -13,4 +13,7 @@ public class ResponseMonthlyInstallmentsJson
     public decimal OpenAmount { get; set; }
 
     public IList<ResponseMonthlyInstallmentJson> Installments { get; set; } = [];
+
+    /// <summary>Contas fixas do mês; já somadas nos totais (as puladas aparecem, mas não somam).</summary>
+    public IList<ResponseMonthlyFixedBillJson> FixedBills { get; set; } = [];
 }

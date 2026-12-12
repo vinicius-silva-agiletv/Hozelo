@@ -198,6 +198,7 @@ export function expensesStore({
       paidAmount: sum(installments.filter((i) => i.isPaid).map((i) => i.paidAmount ?? i.amount)),
       openAmount: sum(installments.filter((i) => !i.isPaid).map((i) => i.amount)),
       installments,
+      fixedBills: [],
     })
   }
 

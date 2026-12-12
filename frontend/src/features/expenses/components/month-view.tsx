@@ -8,10 +8,13 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { errorMessages } from '@/lib/api'
 import { formatCurrency } from '@/lib/format'
 import { formatMonth } from '@/lib/month'
+import type { ResponseMonthlyFixedBill, ResponseMonthlyInstallment, ResponseMonthlyInstallments } from '@/types/api'
 
 import type { ExpenseTypeFilter } from '../expense-type-filter'
 import { useMonthlyInstallments } from '../hooks'
 import { CategoryFilter } from '@/components/shared/category-filter'
+import { FixedBillRow } from '@/features/fixed-bills/components/fixed-bill-row'
+import type { ValueDialogTarget } from '@/features/recurrences/components/settle-dialogs'
 import { ExpenseTypeFilterSelect } from './expense-type-filter'
 import { InstallmentRow } from './installment-row'
 
@@ -23,10 +26,12 @@ interface MonthViewProps {
   expenseType: ExpenseTypeFilter
   onExpenseTypeChange: (value: ExpenseTypeFilter) => void
   onOpenExpense: (id: number) => void
+  onOpenRecurrence: (id: number) => void
+  onOpenDialog: (target: ValueDialogTarget) => void
   onCreate: () => void
 }
 
-/** Visão do mês (US1): parcelas do mês e total da API (sem marcação de pago). */
+/** Visão do mês (US1): parcelas e contas fixas do mês, por data, e total da API (sem marcação de pago). */
 export function MonthView({
   month,
   categoryId,
@@ -35,6 +40,8 @@ export function MonthView({
   expenseType,
   onExpenseTypeChange,
   onOpenExpense,
+  onOpenRecurrence,
+  onOpenDialog,
   onCreate,
 }: MonthViewProps) {
   const installments = useMonthlyInstallments(month, categoryId, expenseType)
@@ -54,6 +61,7 @@ export function MonthView({
     )
   } else {
     const data = installments.data
+    const rows = monthRows(data)
     content = (
       <div className="space-y-4">
         <dl aria-label="Totais do mês">
@@ -63,22 +71,32 @@ export function MonthView({
           </div>
         </dl>
 
-        {data.installments.length === 0 ? (
+        {rows.length === 0 ? (
           <EmptyState
             icon={Receipt}
-            title="Nenhuma parcela neste mês"
+            title="Nenhuma despesa neste mês"
             description={categoryId || expenseType !== null ? 'Nada com os filtros escolhidos no mês.' : 'Cadastre as contas e compras da família.'}
             action={<Button onClick={onCreate}>Nova despesa</Button>}
           />
         ) : (
-          <ul aria-label={`Parcelas de ${formatMonth(month)}`} className="divide-y rounded-xl border">
-            {data.installments.map((item) => (
-              <InstallmentRow
-                key={`${item.expenseId}-${item.number}`}
-                item={item}
-                onOpen={() => onOpenExpense(item.expenseId)}
-              />
-            ))}
+          <ul aria-label={`Despesas de ${formatMonth(month)}`} className="divide-y rounded-xl border">
+            {rows.map((row) =>
+              row.kind === 'installment' ? (
+                <InstallmentRow
+                  key={`expense-${row.item.expenseId}-${row.item.number}`}
+                  item={row.item}
+                  onOpen={() => onOpenExpense(row.item.expenseId)}
+                />
+              ) : (
+                <FixedBillRow
+                  key={`fixed-${row.bill.recurrenceId}`}
+                  bill={row.bill}
+                  month={month}
+                  onOpen={() => onOpenRecurrence(row.bill.recurrenceId)}
+                  onOpenDialog={onOpenDialog}
+                />
+              ),
+            )}
           </ul>
         )}
       </div>
@@ -97,4 +115,22 @@ export function MonthView({
       {content}
     </div>
   )
+}
+
+type MonthRow =
+  | { kind: 'installment'; date: string; name: string; item: ResponseMonthlyInstallment }
+  | { kind: 'fixed'; date: string; name: string; bill: ResponseMonthlyFixedBill }
+
+/** Parcelas e contas fixas numa lista só, por data e nome (a parcela antecipada fica na data do pagamento). */
+function monthRows(data: ResponseMonthlyInstallments): MonthRow[] {
+  const rows: MonthRow[] = [
+    ...data.installments.map((item): MonthRow => ({
+      kind: 'installment',
+      date: item.paidInAdvance && item.paidOn ? item.paidOn : item.dueDate,
+      name: item.expenseName,
+      item,
+    })),
+    ...(data.fixedBills ?? []).map((bill): MonthRow => ({ kind: 'fixed', date: bill.dueDate, name: bill.name, bill })),
+  ]
+  return rows.sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name))
 }

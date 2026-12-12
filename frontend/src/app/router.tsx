@@ -25,12 +25,12 @@ const NotFoundPage = lazy(() => import('@/pages/not-found-page').then((m) => ({ 
 /** Áreas que já têm tela própria (as demais mostram "em construção"). */
 const BUILT_AREAS = new Set(['summary', 'settings', 'expenses', 'incomes', 'people'])
 
-/** Endereço antigo das contas fixas: vira a aba de Despesas, mantendo mês e conta aberta. */
+/** Endereço antigo das contas fixas: leva a Despesas (as contas fixas ficam no mês), mantendo mês e conta aberta. */
 function FixedBillsRedirect() {
   const { search } = useLocation()
   const params = new URLSearchParams(search)
-  params.set('aba', 'contas-fixas')
-  return <Navigate to={`/despesas?${params}`} replace />
+  const query = params.toString()
+  return <Navigate to={query ? `/despesas?${query}` : '/despesas'} replace />
 }
 
 /** Rotas do app (contracts/ui.md). */

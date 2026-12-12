@@ -99,6 +99,26 @@ export interface ResponseMonthlyInstallment {
   paidInAdvance: boolean
 }
 
+/** Conta fixa (recorrência de despesa) no mês, listada junto das parcelas. */
+export interface ResponseMonthlyFixedBill {
+  recurrenceId: number
+  name: string
+  category: CategorySummary
+  expenseType?: CategorySummary | null
+  /** "yyyy-MM-dd" */
+  dueDate: string
+  /** Valor do mês (com ajuste, se houver). */
+  amount: number
+  /** Valor normal pelo histórico (sem o ajuste). */
+  normalAmount: number
+  isAdjusted: boolean
+  /** Pulada no mês: aparece, mas fica fora dos totais. */
+  isSkipped: boolean
+  /** Pessoa com quem a conta é dividida; null sem divisão. */
+  person: PersonSummary | null
+  personPercent: number | null
+}
+
 export interface ResponseMonthlyInstallments {
   year: number
   month: number
@@ -106,6 +126,8 @@ export interface ResponseMonthlyInstallments {
   paidAmount: number
   openAmount: number
   installments: ResponseMonthlyInstallment[]
+  /** Contas fixas do mês, já somadas nos totais (as puladas não somam). */
+  fixedBills: ResponseMonthlyFixedBill[]
 }
 
 export interface ResponseShortExpense {

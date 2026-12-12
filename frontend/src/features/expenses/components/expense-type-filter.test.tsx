@@ -22,7 +22,7 @@ const names = (list: HTMLElement) => within(list).getAllByRole('listitem').map((
 describe('Despesas - filtro por tipo de despesa', () => {
   it('no mês: filtra por um tipo e por "Sem tipo", guardando no endereço', async () => {
     const { calls } = await renderExpenses('/despesas', options)
-    const list = await screen.findByRole('list', { name: /^Parcelas de/ })
+    const list = await screen.findByRole('list', { name: /^Despesas de/ })
     expect(names(list)).toHaveLength(3)
 
     const filter = screen.getByLabelText('Tipo')
@@ -31,13 +31,13 @@ describe('Despesas - filtro por tipo de despesa', () => {
     )
 
     await userEvent.selectOptions(filter, 'Carro')
-    await waitFor(() => expect(names(screen.getByRole('list', { name: /^Parcelas de/ }))).toHaveLength(1))
-    expect(names(screen.getByRole('list', { name: /^Parcelas de/ }))[0]).toContain('Seguro')
+    await waitFor(() => expect(names(screen.getByRole('list', { name: /^Despesas de/ }))).toHaveLength(1))
+    expect(names(screen.getByRole('list', { name: /^Despesas de/ }))[0]).toContain('Seguro')
     expect(currentLocation()).toContain(`tipo=${CARRO}`)
     expect(calls.some((call) => call.key.startsWith('GET /installments?') && call.key.includes(`expenseTypeId=${CARRO}`))).toBe(true)
 
     await userEvent.selectOptions(screen.getByLabelText('Tipo'), 'Sem tipo')
-    await waitFor(() => expect(names(screen.getByRole('list', { name: /^Parcelas de/ }))).toHaveLength(2))
+    await waitFor(() => expect(names(screen.getByRole('list', { name: /^Despesas de/ }))).toHaveLength(2))
     expect(currentLocation()).toContain('tipo=sem')
     expect(calls.some((call) => call.key.startsWith('GET /installments?') && call.key.includes('withoutExpenseType=true'))).toBe(true)
   })
@@ -53,7 +53,7 @@ describe('Despesas - filtro por tipo de despesa', () => {
 
   it('tipo desconhecido no endereço volta para "Todos"', async () => {
     await renderExpenses('/despesas?tipo=999', options)
-    const list = await screen.findByRole('list', { name: /^Parcelas de/ })
+    const list = await screen.findByRole('list', { name: /^Despesas de/ })
     await waitFor(() => expect(names(list)).toHaveLength(3))
     await waitFor(() => expect(screen.getByLabelText('Tipo')).toHaveValue(''))
   })
