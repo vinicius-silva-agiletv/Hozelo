@@ -13,12 +13,14 @@ import { sortByAmount, type SortOrder } from '@/lib/sort-order'
 import type { ResponseMonthlyFixedBill, ResponseMonthlyInstallment, ResponseMonthlyInstallments } from '@/types/api'
 
 import type { ExpenseTypeFilter } from '../expense-type-filter'
+import { matchesExpense, matchesFixedBill, recordsLabel, type PaymentFilter } from '../payment-filter'
 import { useMonthlyInstallments } from '../hooks'
 import { CategoryFilter } from '@/components/shared/category-filter'
 import { FixedBillRow } from '@/features/fixed-bills/components/fixed-bill-row'
 import type { ValueDialogTarget } from '@/features/recurrences/components/settle-dialogs'
 import { ExpenseTypeFilterSelect } from './expense-type-filter'
 import { InstallmentRow } from './installment-row'
+import { PaymentFilterSelect } from './payment-filter-select'
 
 interface MonthViewProps {
   month: string
@@ -27,6 +29,8 @@ interface MonthViewProps {
   onCategoryChange: (categoryId: number | null) => void
   expenseType: ExpenseTypeFilter
   onExpenseTypeChange: (value: ExpenseTypeFilter) => void
+  payment: PaymentFilter
+  onPaymentChange: (value: PaymentFilter) => void
   sortOrder: SortOrder
   onSortOrderChange: (value: SortOrder) => void
   onOpenExpense: (id: number) => void
@@ -43,6 +47,8 @@ export function MonthView({
   onCategoryChange,
   expenseType,
   onExpenseTypeChange,
+  payment,
+  onPaymentChange,
   sortOrder,
   onSortOrderChange,
   onOpenExpense,
@@ -67,13 +73,18 @@ export function MonthView({
     )
   } else {
     const data = installments.data
-    const rows = sortByAmount(monthRows(data), sortOrder, (row) => (row.kind === 'installment' ? row.item.amount : row.bill.amount))
+    const filtered = monthRows(data).filter((row) =>
+      row.kind === 'installment' ? matchesExpense(payment, row.item.installmentsCount) : matchesFixedBill(payment),
+    )
+    // Com o filtro de pagamento (feito aqui), o total soma só o que aparece, com a regra da API.
+    const total = payment === null ? data.totalAmount : filtered.reduce((sum, row) => sum + rowTotal(row), 0)
+    const rows = sortByAmount(filtered, sortOrder, (row) => (row.kind === 'installment' ? row.item.amount : row.bill.amount))
     content = (
       <div className="space-y-4">
         <dl aria-label="Totais do mês">
           <div className="rounded-xl border px-3 py-2">
             <dt className="text-xs text-muted-foreground">Total do mês</dt>
-            <dd className="font-heading text-lg font-semibold tabular-nums">{formatCurrency(data.totalAmount)}</dd>
+            <dd className="font-heading text-lg font-semibold tabular-nums">{formatCurrency(total)}</dd>
           </div>
         </dl>
 
@@ -81,7 +92,7 @@ export function MonthView({
           <EmptyState
             icon={Receipt}
             title="Nenhuma despesa neste mês"
-            description={categoryId || expenseType !== null ? 'Nada com os filtros escolhidos no mês.' : 'Cadastre as contas e compras da família.'}
+            description={categoryId || expenseType !== null || payment !== null ? 'Nada com os filtros escolhidos no mês.' : 'Cadastre as contas e compras da família.'}
             action={<Button onClick={onCreate}>Nova despesa</Button>}
           />
         ) : (
@@ -105,6 +116,7 @@ export function MonthView({
             )}
           </ul>
         )}
+        {rows.length > 0 && <p className="text-center text-sm text-muted-foreground">{recordsLabel(rows.length)}</p>}
       </div>
     )
   }
@@ -116,6 +128,7 @@ export function MonthView({
         <div className="flex flex-wrap items-center gap-3">
           <CategoryFilter id="month-category" value={categoryId} onChange={onCategoryChange} />
           <ExpenseTypeFilterSelect id="month-expense-type" value={expenseType} onChange={onExpenseTypeChange} />
+          <PaymentFilterSelect id="month-payment" value={payment} onChange={onPaymentChange} />
           <SortSelect id="month-sort" value={sortOrder} onChange={onSortOrderChange} />
         </div>
       </div>
@@ -140,4 +153,10 @@ function monthRows(data: ResponseMonthlyInstallments): MonthRow[] {
     ...(data.fixedBills ?? []).map((bill): MonthRow => ({ kind: 'fixed', date: bill.dueDate, name: bill.name, bill })),
   ]
   return rows.sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name))
+}
+
+/** Valor da linha no total do mês, como na API: parcela paga pelo valor pago; conta fixa pulada não soma. */
+function rowTotal(row: MonthRow) {
+  if (row.kind === 'installment') return row.item.isPaid ? (row.item.paidAmount ?? row.item.amount) : row.item.amount
+  return row.bill.isSkipped ? 0 : row.bill.amount
 }

@@ -57,6 +57,8 @@ export function ExpensesPage() {
             onCategoryChange={url.setCategoryId}
             expenseType={expenseType}
             onExpenseTypeChange={url.setExpenseType}
+            payment={url.payment}
+            onPaymentChange={url.setPayment}
             sortOrder={sortOrder}
             onSortOrderChange={setSortOrder}
             onOpenExpense={url.openExpense}
@@ -71,6 +73,8 @@ export function ExpensesPage() {
             onCategoryChange={url.setCategoryId}
             expenseType={expenseType}
             onExpenseTypeChange={url.setExpenseType}
+            payment={url.payment}
+            onPaymentChange={url.setPayment}
             sortOrder={sortOrder}
             onSortOrderChange={setSortOrder}
             onOpenExpense={url.openExpense}

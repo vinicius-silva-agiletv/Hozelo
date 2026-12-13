@@ -24,9 +24,9 @@ import { fromCents, toCents } from '@/lib/money'
 import { currentMonth } from '@/lib/month'
 import type { RequestUpdateExpense, ResponseExpense } from '@/types/api'
 
-import { useCreateExpense, useUpdateExpense } from '../hooks'
+import { useCreateExpense, useDeleteExpense, useUpdateExpense } from '../hooks'
 import { defaultFirstDueDate, expenseSummary, suggestedPaidCount } from '../preview'
-import { emptyExpenseForm, expenseSchema, expenseToForm, formToRequest, type ExpenseForm } from '../schemas'
+import { emptyExpenseForm, expenseSchema, expenseToForm, expenseToRecurrenceForm, formToRequest, type ExpenseForm } from '../schemas'
 import { OptionGroup } from '@/components/shared/option-group'
 
 export type ExpenseFormMode = { kind: 'create'; viewMonth: string | null } | { kind: 'edit'; expense: ResponseExpense }
@@ -42,7 +42,7 @@ export function ExpenseFormDialog({ mode, onClose }: { mode: ExpenseFormMode | n
         mode?.kind === 'edit' ? 'As parcelas são recalculadas mantendo as já pagas.' : 'Conta ou compra, à vista, parcelada ou fixa (todo mês).'
       }
     >
-      {mode?.kind === 'edit' && <ExpenseFormBody mode={mode} onDone={onClose} />}
+      {mode?.kind === 'edit' && <EditExpense expense={mode.expense} onDone={onClose} />}
       {mode?.kind === 'create' && <CreateExpense viewMonth={mode.viewMonth} onDone={onClose} />}
     </ResponsiveDialog>
   )
@@ -50,22 +50,18 @@ export function ExpenseFormDialog({ mode, onClose }: { mode: ExpenseFormMode | n
 
 type Payment = 'avista' | 'parcelado' | 'fixo'
 
+const PAYMENT_OPTIONS: { value: Payment; label: string }[] = [
+  { value: 'avista', label: 'À vista' },
+  { value: 'parcelado', label: 'Parcelado' },
+  { value: 'fixo', label: 'Fixo' },
+]
+
 /** Cadastro: à vista e parcelado criam uma despesa; "Fixo" cria uma conta fixa (recorrência de despesa). */
 function CreateExpense({ viewMonth, onDone }: { viewMonth: string | null; onDone: () => void }) {
   const [payment, setPayment] = useState<Payment>('avista')
   return (
     <div className="flex flex-col gap-4">
-      <OptionGroup
-        name="expense-payment"
-        legend="Pagamento"
-        value={payment}
-        options={[
-          { value: 'avista', label: 'À vista' },
-          { value: 'parcelado', label: 'Parcelado' },
-          { value: 'fixo', label: 'Fixo' },
-        ]}
-        onChange={setPayment}
-      />
+      <OptionGroup name="expense-payment" legend="Pagamento" value={payment} options={PAYMENT_OPTIONS} onChange={setPayment} />
       {payment === 'fixo' ? (
         <RecurrenceFormBody mode={{ kind: 'create', entryKind: 'Expense', viewMonth }} onDone={onDone} />
       ) : (
@@ -75,12 +71,59 @@ function CreateExpense({ viewMonth, onDone }: { viewMonth: string | null; onDone
   )
 }
 
+/** Edição: à vista e parcelado alteram a despesa; "Fixo" troca a despesa por uma conta fixa com os mesmos dados. */
+function EditExpense({ expense, onDone }: { expense: ResponseExpense; onDone: () => void }) {
+  const [payment, setPayment] = useState<Payment>(expense.isInstallment ? 'parcelado' : 'avista')
+  return (
+    <div className="flex flex-col gap-4">
+      <OptionGroup name="expense-payment" legend="Pagamento" value={payment} options={PAYMENT_OPTIONS} onChange={setPayment} />
+      {payment === 'fixo' ? (
+        <ConvertToFixedBill expense={expense} onDone={onDone} />
+      ) : (
+        <ExpenseFormBody mode={{ kind: 'edit', expense }} installment={payment === 'parcelado'} onDone={onDone} />
+      )}
+    </div>
+  )
+}
+
+/** Cria a conta fixa com os dados da despesa e remove a despesa (as parcelas dela saem junto). */
+function ConvertToFixedBill({ expense, onDone }: { expense: ResponseExpense; onDone: () => void }) {
+  const remove = useDeleteExpense()
+  const removeExpense = async () => {
+    try {
+      await remove.mutateAsync(expense.id)
+      toast.success('Despesa transformada em conta fixa.')
+    } catch {
+      toast.error(`A conta fixa foi criada, mas não deu para remover a despesa "${expense.name}". Remova-a pelo detalhe.`)
+    }
+  }
+  return (
+    <div className="flex flex-col gap-4">
+      <Alert>
+        <Info aria-hidden />
+        <AlertDescription>
+          {`A despesa vira uma conta fixa, que aparece todo mês, e as parcelas dela são removidas.${
+            expense.paidInstallments > 0 ? ' Os pagamentos já marcados nela não passam para a conta fixa.' : ''
+          }`}
+        </AlertDescription>
+      </Alert>
+      <RecurrenceFormBody
+        mode={{ kind: 'create', entryKind: 'Expense', viewMonth: null }}
+        initialValues={expenseToRecurrenceForm(expense)}
+        onCreated={removeExpense}
+        submitLabel="Transformar em conta fixa"
+        onDone={onDone}
+      />
+    </div>
+  )
+}
+
 const numberOrNaN = (value: string) => (value === '' ? Number.NaN : Number(value))
 
 interface ExpenseFormBodyProps {
   mode: ExpenseFormMode
-  /** No cadastro, à vista/parcelado vem da escolha de pagamento acima do formulário. */
-  installment?: boolean
+  /** À vista/parcelado vem da escolha de pagamento acima do formulário. */
+  installment: boolean
   onDone: () => void
 }
 
@@ -105,7 +148,7 @@ function ExpenseFormBody({ mode, installment, onDone }: ExpenseFormBodyProps) {
   })
 
   useEffect(() => {
-    if (installment !== undefined) form.setValue('isInstallment', installment)
+    form.setValue('isInstallment', installment)
   }, [form, installment])
 
   // Sugestão de parcelas já pagas (clarify Q3): acompanha data e quantidade até a família editar.
@@ -216,25 +259,6 @@ function ExpenseFormBody({ mode, installment, onDone }: ExpenseFormBodyProps) {
             </Field>
           )}
         />
-
-        {installment === undefined && (
-          <Controller
-            control={form.control}
-            name="isInstallment"
-            render={({ field }) => (
-              <OptionGroup
-                name="expense-installment"
-                legend="Pagamento"
-                value={field.value ? 'parcelado' : 'avista'}
-                options={[
-                  { value: 'avista', label: 'À vista' },
-                  { value: 'parcelado', label: 'Parcelado' },
-                ]}
-                onChange={(value) => field.onChange(value === 'parcelado')}
-              />
-            )}
-          />
-        )}
 
         {isInstallment && (
           <Controller

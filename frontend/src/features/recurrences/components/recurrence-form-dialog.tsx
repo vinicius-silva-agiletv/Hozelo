@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Loader2 } from 'lucide-react'
+import { useState } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
 
@@ -43,8 +44,18 @@ export function RecurrenceFormDialog({ mode, onClose }: { mode: RecurrenceFormMo
 
 const numberOrNaN = (value: string) => (value === '' ? Number.NaN : Number(value))
 
-/** Corpo do formulário (também usado pelo modo "Todo mês" de "Nova receita"). */
-export function RecurrenceFormBody({ mode, onDone }: { mode: RecurrenceFormMode; onDone: () => void }) {
+interface RecurrenceFormBodyProps {
+  mode: RecurrenceFormMode
+  onDone: () => void
+  /** Valores iniciais do cadastro (ex.: despesa virando conta fixa). */
+  initialValues?: RecurrenceForm
+  /** Roda depois do cadastro, antes de fechar (ex.: remover a despesa convertida). */
+  onCreated?: () => Promise<void>
+  submitLabel?: string
+}
+
+/** Corpo do formulário (também usado pelo modo "Todo mês" de "Nova receita" e "Fixo" de despesa). */
+export function RecurrenceFormBody({ mode, onDone, initialValues, onCreated, submitLabel }: RecurrenceFormBodyProps) {
   const isEdit = mode.kind === 'edit'
   const kind: EntryKind = isEdit ? mode.recurrence.kind : mode.entryKind
   const categories = useCategories(kind)
@@ -52,12 +63,14 @@ export function RecurrenceFormBody({ mode, onDone }: { mode: RecurrenceFormMode;
   const create = useCreateRecurrence()
   const update = useUpdateRecurrence(isEdit ? mode.recurrence.id : 0)
   const mutation = isEdit ? update : create
+  const [finishing, setFinishing] = useState(false)
+  const busy = mutation.isPending || finishing
 
   const form = useForm<RecurrenceForm>({
     resolver: zodResolver(recurrenceSchema),
     defaultValues: isEdit
       ? recurrenceToForm(mode.recurrence)
-      : emptyRecurrenceForm(mode.viewMonth ?? currentMonth(), parseIsoDate(todayIso()).day),
+      : initialValues ?? emptyRecurrenceForm(mode.viewMonth ?? currentMonth(), parseIsoDate(todayIso()).day),
   })
   const { errors } = form.formState
   const [amount, hasEnd] = useWatch({ control: form.control, name: ['amount', 'hasEnd'] })
@@ -73,8 +86,11 @@ export function RecurrenceFormBody({ mode, onDone }: { mode: RecurrenceFormMode;
       })
     } else {
       create.mutate(formToCreateRequest(values, kind), {
-        onSuccess: () => {
-          toast.success(createdMessage[kind])
+        onSuccess: async () => {
+          if (onCreated) {
+            setFinishing(true)
+            await onCreated().finally(() => setFinishing(false))
+          } else toast.success(createdMessage[kind])
           onDone()
         },
       })
@@ -233,12 +249,12 @@ export function RecurrenceFormBody({ mode, onDone }: { mode: RecurrenceFormMode;
       {mutation.isError && <ApiErrorAlert messages={errorMessages(mutation.error)} />}
 
       <ResponsiveDialogFooter>
-        <Button type="button" variant="outline" onClick={onDone} disabled={mutation.isPending}>
+        <Button type="button" variant="outline" onClick={onDone} disabled={busy}>
           Cancelar
         </Button>
-        <Button type="submit" disabled={mutation.isPending || noCategories}>
-          {mutation.isPending && <Loader2 className="animate-spin" aria-hidden />}
-          {isEdit ? 'Salvar' : 'Cadastrar'}
+        <Button type="submit" disabled={busy || noCategories}>
+          {busy && <Loader2 className="animate-spin" aria-hidden />}
+          {submitLabel ?? (isEdit ? 'Salvar' : 'Cadastrar')}
         </Button>
       </ResponsiveDialogFooter>
     </form>

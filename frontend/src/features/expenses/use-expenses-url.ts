@@ -4,6 +4,7 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { currentMonth, isWithinRange } from '@/lib/month'
 
 import { expenseTypeParam, parseExpenseTypeParam, type ExpenseTypeFilter } from './expense-type-filter'
+import { parsePaymentParam, type PaymentFilter } from './payment-filter'
 
 export type ExpensesTab = 'mes' | 'todas'
 
@@ -21,7 +22,7 @@ const DETAIL_STATE = 'expenseDetail'
 
 /**
  * Estado da tela no endereço (data-model.md "Estado no endereço", research.md §2): aba, mês,
- * categoria, situação e despesa aberta. Mês e filtros trocam com `replace`; abrir o detalhe entra
+ * categoria, tipo, pagamento e despesa aberta. Mês e filtros trocam com `replace`; abrir o detalhe entra
  * no histórico, então "voltar" fecha o detalhe.
  */
 export function useExpensesUrl() {
@@ -33,6 +34,7 @@ export function useExpensesUrl() {
   const month = validMonth(params.get('mes')) ?? currentMonth()
   const categoryId = positiveInt(params.get('categoria'))
   const expenseType = parseExpenseTypeParam(params.get('tipo'))
+  const payment = parsePaymentParam(params.get('pagamento'))
   const expenseId = positiveInt(params.get('despesa'))
   const recurrenceId = positiveInt(params.get('recorrencia'))
 
@@ -60,12 +62,14 @@ export function useExpensesUrl() {
     month,
     categoryId,
     expenseType,
+    payment,
     expenseId,
     recurrenceId,
     setTab: (next: ExpensesTab) => update({ aba: next === 'mes' ? null : next }),
     setMonth: (next: string) => update({ mes: next === currentMonth() ? null : next }),
     setCategoryId: (next: number | null) => update({ categoria: next === null ? null : String(next) }),
     setExpenseType: (next: ExpenseTypeFilter) => update({ tipo: expenseTypeParam(next) }),
+    setPayment: (next: PaymentFilter) => update({ pagamento: next }),
     openExpense: (id: number) => update({ despesa: String(id) }, { push: true, state: { [DETAIL_STATE]: true } }),
     closeExpense: () => {
       if (fromDetailPush) navigate(-1)

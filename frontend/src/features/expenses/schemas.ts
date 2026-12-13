@@ -1,7 +1,8 @@
 import { z } from 'zod'
 
-import { isValidIsoDate } from '@/lib/date'
+import { isValidIsoDate, parseIsoDate } from '@/lib/date'
 import { checkPersonSplit, emptyPersonSplit, personSplitFromApi, personSplitToRequest } from '@/lib/person-split'
+import type { RecurrenceForm } from '@/features/recurrences/schemas'
 import type { AmountType, RequestRegisterExpense, ResponseExpense } from '@/types/api'
 
 /** data-model.md ExpenseForm (mesmos limites da API: features 002 e 004). */
@@ -88,5 +89,30 @@ export function formToRequest(form: ExpenseForm): RequestRegisterExpense {
     alreadyPaidInstallments: form.alreadyPaidInstallments,
     notes: form.notes.trim() ? form.notes.trim() : null,
     ...personSplitToRequest(form),
+  }
+}
+
+/**
+ * Despesa virando conta fixa: mesmos dados, com o valor da parcela por mês, o dia e o mês do
+ * (primeiro) vencimento como início e sem fim.
+ */
+export function expenseToRecurrenceForm(expense: ResponseExpense): RecurrenceForm {
+  const form = expenseToForm(expense)
+  const startMonth = expense.firstDueDate.slice(0, 7)
+  return {
+    name: form.name,
+    categoryId: form.categoryId,
+    expenseTypeId: form.expenseTypeId,
+    amount: expense.installmentAmount,
+    dayOfMonth: parseIsoDate(expense.firstDueDate).day,
+    startMonth,
+    hasEnd: false,
+    endMonth: startMonth,
+    notes: form.notes,
+    splitWithPerson: form.splitWithPerson,
+    personId: form.personId,
+    shareMode: form.shareMode,
+    personPercent: form.personPercent,
+    editing: false,
   }
 }
